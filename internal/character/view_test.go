@@ -295,10 +295,15 @@ func TestASpellListsEveryWayToCastItOnce(t *testing.T) {
 func TestItemsSayWhereTheyAreAndWhatTheyAccept(t *testing.T) {
 	view := wardenView()
 	glaive := entry(t, view, "item:glaive-1")
-	count := func(id string) ViewCommand {
-		return ViewCommand{Operation: Operation(PlayChangeItemQuantity), ItemID: id, Needs: []string{"amount"}, Available: true}
+	// Every item can be counted, edited and removed.
+	own := func(id string) []ViewCommand {
+		return []ViewCommand{
+			{Operation: Operation(PlayChangeItemQuantity), ItemID: id, Needs: []string{"amount"}, Available: true},
+			{Operation: Operation(PlayEditItem), Needs: []string{"item"}, Available: true},
+			{Operation: Operation(PlayRemoveItem), ItemID: id, Available: true},
+		}
 	}
-	if glaive.Item.Hand != model.HandMain || glaive.Item.Notes != "An heirloom." || glaive.Record.Hash != "h-glaive" || !reflect.DeepEqual(glaive.Commands, []ViewCommand{count("glaive-1")}) {
+	if glaive.Item.Hand != model.HandMain || glaive.Item.Notes != "An heirloom." || glaive.Record.Hash != "h-glaive" || !reflect.DeepEqual(glaive.Commands, own("glaive-1")) {
 		t.Fatalf("glaive: %s", raw(glaive))
 	}
 	rope := entry(t, view, "item:rope")
@@ -306,7 +311,7 @@ func TestItemsSayWhereTheyAreAndWhatTheyAccept(t *testing.T) {
 		t.Fatalf("rope: %s", raw(rope))
 	}
 	tonic := entry(t, view, "item:tonic")
-	if !tonic.Item.QuickUse || !tonic.Item.Attuned || !reflect.DeepEqual(tonic.Commands, []ViewCommand{{Operation: Operation(model.PlayConsumeItem), ItemID: "tonic", Spends: "item:tonic", Available: true}, count("tonic")}) {
+	if !tonic.Item.QuickUse || !tonic.Item.Attuned || !reflect.DeepEqual(tonic.Commands, append([]ViewCommand{{Operation: Operation(model.PlayConsumeItem), ItemID: "tonic", Spends: "item:tonic", Available: true}}, own("tonic")...)) {
 		t.Fatalf("tonic: %s", raw(tonic))
 	}
 	if stone := entry(t, view, "item:stone"); stone.Record != nil || stone.Item.Location != "stored" || stone.Item.EachLb != nil {
@@ -373,7 +378,7 @@ func TestTheSheetsOwnValuesAndMarks(t *testing.T) {
 		entry(t, view, "feature:dawn-blade").Feature.Source != (ViewSource{Type: "subclass", ID: "oath-of-dawn", Name: "Oath of Dawn", Level: 3}) {
 		t.Fatalf("oath: %s", raw(oath))
 	}
-	if len(view.ConditionOptions) != 2 || view.ConditionOptions[1].MaximumLevel != 6 || len(view.Commands) != 7 || view.Commands[4].Rest != model.RestShort {
+	if len(view.ConditionOptions) != 2 || view.ConditionOptions[1].MaximumLevel != 6 || len(view.Commands) != 12 || view.Commands[4].Rest != model.RestShort {
 		t.Fatalf("options: %s %s", raw(view.ConditionOptions), raw(view.Commands))
 	}
 	if !reflect.DeepEqual(view.Training, ViewTraining{Armor: []string{"light", "shield"}, Weapons: []string{"simple"}, Tools: []string{}}) ||
@@ -460,7 +465,7 @@ func TestEntriesListTheWorkersOwnCommands(t *testing.T) {
 				commands = append(commands, command)
 			}
 		}
-		if len(commands) != 1 || !commands[0].Available {
+		if len(commands) == 0 || !commands[0].Available {
 			t.Fatalf("%s: %s", id, raw(entry(t, view, id).Commands))
 		}
 		return commands[0]
@@ -477,9 +482,21 @@ func TestEntriesListTheWorkersOwnCommands(t *testing.T) {
 	if gold := only("coin:gp"); gold.Operation != Operation(PlayChangeCoins) || gold.Coin != "gp" || !reflect.DeepEqual(gold.Needs, []string{"amount"}) {
 		t.Fatalf("gold: %s", raw(gold))
 	}
-	inspire := view.Commands[len(view.Commands)-1]
-	if inspire.Operation != Operation(PlaySetInspiration) || inspire.Enabled == nil || *inspire.Enabled == view.Vitals.Inspiration || !inspire.Available {
+	sheet := map[Operation]ViewCommand{}
+	for _, command := range view.Commands {
+		sheet[command.Operation] = command
+	}
+	if inspire := sheet[Operation(PlaySetInspiration)]; inspire.Enabled == nil || *inspire.Enabled == view.Vitals.Inspiration || !inspire.Available {
 		t.Fatalf("inspiration: %s", raw(inspire))
+	}
+	// Coins count toward carried weight, so the command offered leaves them out.
+	if weight := sheet[Operation(PlaySetCoinWeight)]; weight.Enabled == nil || *weight.Enabled || !weight.Available {
+		t.Fatalf("coin weight: %s", raw(weight))
+	}
+	for operation, needs := range map[model.PlayOperation]string{PlayAddItem: "item", PlayPutContainer: "container", PlayRemoveContainer: "key", PlaySetQuickUse: "itemIds"} {
+		if command := sheet[Operation(operation)]; !reflect.DeepEqual(command.Needs, []string{needs}) || !command.Available {
+			t.Fatalf("%s: %s", operation, raw(command))
+		}
 	}
 }
 

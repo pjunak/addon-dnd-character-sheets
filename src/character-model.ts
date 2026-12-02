@@ -623,7 +623,7 @@ export interface NamedValue {
   value: number;
 }
 
-export type Operation = "cast-granted-spell" | "cast-ritual" | "cast-spell" | "change-coins" | "change-item-quantity" | "consume-item" | "copy-spell" | "damage" | "end-concentration" | "heal" | "keep-concentration" | "replace-class-choice" | "rest" | "select-casting-ability" | "select-grant-spell" | "select-spell" | "set-condition" | "set-grip" | "set-hand" | "set-hp" | "set-inspiration" | "set-temporary-hp" | "spend-hit-die" | "spend-resource" | "swap-spell" | "toggle-feature";
+export type Operation = "add-item" | "cast-granted-spell" | "cast-ritual" | "cast-spell" | "change-coins" | "change-item-quantity" | "consume-item" | "copy-spell" | "damage" | "edit-item" | "end-concentration" | "heal" | "keep-concentration" | "put-container" | "remove-container" | "remove-item" | "replace-class-choice" | "rest" | "select-casting-ability" | "select-grant-spell" | "select-spell" | "set-coin-weight" | "set-condition" | "set-grip" | "set-hand" | "set-hp" | "set-inspiration" | "set-quick-use" | "set-temporary-hp" | "spend-hit-die" | "spend-resource" | "swap-spell" | "toggle-feature";
 
 export interface Option {
   id: string;
@@ -720,6 +720,7 @@ export interface Play {
 }
 
 export type PlayCommand =
+  | { operation: "add-item"; item: Item; }
   | { operation: "cast-granted-spell"; key: string; slot: string; }
   | { operation: "cast-ritual"; classId: string; ref: string; }
   | { operation: "cast-spell"; classId: string; ref: string; slot: string; }
@@ -728,19 +729,25 @@ export type PlayCommand =
   | { operation: "consume-item"; itemId: string; }
   | { operation: "copy-spell"; classId: string; ref: string; scrollId: string; acquisitionId: string; }
   | { operation: "damage"; amount: number; }
+  | { operation: "edit-item"; item: Item; }
   | { operation: "end-concentration"; }
   | { operation: "heal"; amount: number; }
   | { operation: "keep-concentration"; }
+  | { operation: "put-container"; container: Container; }
+  | { operation: "remove-container"; key: string; }
+  | { operation: "remove-item"; itemId: string; }
   | { operation: "replace-class-choice"; kind: ReplacementKind; key: string; out: string; ref: string; }
   | { operation: "rest"; rest: RestKind; }
   | { operation: "select-casting-ability"; key: string; ability: string; }
   | { operation: "select-grant-spell"; key: string; ref: string; selected: boolean; }
   | { operation: "select-spell"; classId: string; ref: string; selection: SpellList; selected: boolean; }
+  | { operation: "set-coin-weight"; enabled: boolean; }
   | { operation: "set-condition"; key: string; level: number; }
   | { operation: "set-grip"; grip: Grip; }
   | { operation: "set-hand"; hand: Hand; itemId: string; }
   | { operation: "set-hp"; amount: number; }
   | { operation: "set-inspiration"; enabled: boolean; }
+  | { operation: "set-quick-use"; itemIds: Array<string>; }
   | { operation: "set-temporary-hp"; amount: number; }
   | { operation: "spend-hit-die"; key: string; result: number; rollId: string; }
   | { operation: "spend-resource"; key: string; amount: number; }

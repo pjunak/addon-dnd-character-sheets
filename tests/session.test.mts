@@ -414,8 +414,9 @@ for (const status of ["invalid", "too-large"] as const)
     // A too-large request was never evaluated, so it reports nothing about the rules.
     if (status === "too-large") assert.equal(session.state.saved, loaded);
     const corrected = await next("save");
-    assert.equal(corrected.request.inputs?.play.inventory[0]?.notes, "Fifty feet");
-    await corrected.answer(savedAnswer(required(corrected.request.inputs), 4));
+    const change = corrected.request.change;
+    assert.equal(change?.operation === "add-item" && change.item.notes, "Fifty feet");
+    await corrected.answer(savedAnswer(structuredClone(session.state.input), 4));
     assert.equal(session.state.blocked, false);
     assert.equal(session.state.dirty, false);
     assert.deepEqual(session.state.saveIssues, []);

@@ -213,7 +213,7 @@ keyboard behavior. Ability cards stack their score and skill list when the
 available width would squeeze enlarged skill names into narrow columns.
 
 The host owns the core profile, portrait and relationships. The native worker
-provides `dnd5e.character` 4.2.0, which the add-on's own UI reaches through the
+provides `dnd5e.character` 4.3.0, which the add-on's own UI reaches through the
 host's `services.own`; no other add-on consumes it. Other clients, such as the
 Android companion, reach it through the host, ask for the
 [play view](docs/RULES_EDGE_CASES.md#play-view) instead of the saved state and

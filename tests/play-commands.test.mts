@@ -1,15 +1,21 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
+import { blank, type CharacterRequest } from "#web/character-client";
+import { applyPlayCommand, playCommands } from "#web/character-commands";
 import {
-  applyPlayCommand,
-  blank,
-  playCommands,
-  type CharacterRequest,
-} from "#web/character-client";
+  assignContainer,
+  pinQuickUse,
+  removeContainer,
+  removeInventoryItem,
+  setCoinWeight,
+  setItemQuantity,
+} from "#web/character-inventory";
 import type {
   Guidance,
+  Item,
   Inputs,
   Plan,
+  PlayCommand,
   Response,
   Result,
   Sheet,
@@ -43,6 +49,15 @@ const played = edited((input) => {
   ];
 });
 
+/** The commands for an edit, which made on the saved inputs must give the edited ones. */
+function commandsFor(base: Inputs, local: Inputs, rules = false): PlayCommand[] {
+  const commands = required(playCommands(base, local, rules));
+  const made = structuredClone(base);
+  for (const command of commands) applyPlayCommand(made, command);
+  assert.deepEqual(playCommands(made, local, rules), []);
+  return commands;
+}
+
 void test("an edit of authored play state becomes the commands that make it", () => {
   const local = edited((input) => {
     input.play.conditions = [
@@ -57,8 +72,8 @@ void test("an edit of authored play state becomes the commands that make it", ()
     required(input.play.inventory[0]).quantity = 17;
     input.play.asOf = "2026-12-02T10:00:00Z";
   }, played);
-  const commands = required(playCommands(played, local));
-  assert.deepEqual(commands, [
+  assert.deepEqual(commandsFor(played, local), [
+    { operation: "change-item-quantity", itemId: "arrows", amount: -3 },
     { operation: "set-condition", key: "fatigue", level: 3 },
     { operation: "set-condition", key: "poisoned", level: 1 },
     { operation: "set-inspiration", enabled: true },
@@ -66,18 +81,12 @@ void test("an edit of authored play state becomes the commands that make it", ()
     { operation: "spend-resource", key: "action-surge", amount: 1 },
     { operation: "change-coins", coin: "gp", amount: -6 },
     { operation: "change-coins", coin: "sp", amount: 7 },
-    { operation: "change-item-quantity", itemId: "arrows", amount: -3 },
   ]);
-  // Made in order on the saved inputs, the commands give the edited ones.
-  const made = structuredClone(played);
-  for (const command of commands) applyPlayCommand(made, command);
-  assert.deepEqual(playCommands(made, local), []);
-
   const ended = edited((input) => {
     input.play.conditions = [];
     input.play.inspiration = false;
   }, local);
-  assert.deepEqual(playCommands(local, ended), [
+  assert.deepEqual(commandsFor(local, ended), [
     { operation: "set-condition", key: "fatigue", level: 0 },
     { operation: "set-condition", key: "poisoned", level: 0 },
     { operation: "set-inspiration", enabled: false },
@@ -90,37 +99,142 @@ void test("an edit of authored play state becomes the commands that make it", ()
         input.play.conditions = [];
         input.play.inspiration = false;
         input.play.currency.gp = 0;
+        input.play.quickUse = [];
       }),
     ),
     [],
   );
 });
 
-void test("an edit commands cannot express needs a document save", () => {
+void test("the inventory, its containers and pins change by commands", () => {
+  const arrows = required(played.play.inventory[0]);
+  const rope: Item = { ...arrows, id: "rope", name: "Rope", quantity: 1, containerId: "pack" };
+  const packing = edited((input) => {
+    input.play.containers = [{ id: "pack", name: "Backpack" }];
+    input.play.inventory.push(rope);
+    assignContainer(input, "arrows", "pack");
+    required(input.play.inventory[0]).notes = "Fletched in Greywatch.";
+    pinQuickUse(input, "rope", true);
+    setCoinWeight(input, false);
+  }, played);
+  // A container comes before what goes into it, an item before its pin.
+  assert.deepEqual(commandsFor(played, packing), [
+    { operation: "put-container", container: { id: "pack", name: "Backpack" } },
+    { operation: "add-item", item: rope },
+    {
+      operation: "edit-item",
+      item: { ...arrows, containerId: "pack", notes: "Fletched in Greywatch." },
+    },
+    { operation: "set-quick-use", itemIds: ["rope"] },
+    { operation: "set-coin-weight", enabled: false },
+  ]);
+
+  // The page's own helpers remove an item with its pin and a container with its contents left loose.
+  const unpacking = edited((input) => {
+    removeInventoryItem(input, "rope");
+    removeContainer(input, "pack");
+    setCoinWeight(input, true);
+  }, packing);
+  assert.deepEqual(commandsFor(packing, unpacking), [
+    { operation: "remove-item", itemId: "rope" },
+    { operation: "remove-container", key: "pack" },
+    { operation: "set-coin-weight", enabled: true },
+  ]);
+
+  // An emptied entry leaves its place in one command.
+  const worn = edited((input) => {
+    Object.assign(required(input.play.inventory[0]), {
+      location: "equipped",
+      attuned: true,
+      bodyPlacement: "back",
+    });
+  }, played);
+  const spent = edited((input) => setItemQuantity(required(input.play.inventory[0]), 0), worn);
+  assert.deepEqual(commandsFor(worn, spent), [
+    { operation: "change-item-quantity", itemId: "arrows", amount: -20 },
+  ]);
+  // A renamed container is put again.
+  const renamed = edited((input) => {
+    required(input.play.containers?.[0]).name = "Old pack";
+  }, packing);
+  assert.deepEqual(commandsFor(packing, renamed), [
+    { operation: "put-container", container: { id: "pack", name: "Old pack" } },
+  ]);
+});
+
+void test("hit points and prepared spells are the rules' commands and need a finished character", () => {
+  const start = edited((input) => {
+    input.play.hp = 20;
+    input.play.preparedSpells = { wizard: ["shield", "sleep"] };
+  }, played);
+  const local = edited((input) => {
+    input.play.hp = 12;
+    input.play.temporaryHp = 5;
+    input.play.preparedSpells = { wizard: ["shield", "identify"] };
+  }, start);
+  assert.deepEqual(commandsFor(start, local, true), [
+    { operation: "set-hp", amount: 12 },
+    { operation: "set-temporary-hp", amount: 5 },
+    {
+      operation: "select-spell",
+      classId: "wizard",
+      ref: "sleep",
+      selection: "preparedSpells",
+      selected: false,
+    },
+    {
+      operation: "select-spell",
+      classId: "wizard",
+      ref: "identify",
+      selection: "preparedSpells",
+      selected: true,
+    },
+  ]);
+  // An unfinished character saves them with the document.
+  assert.equal(playCommands(start, local), undefined);
+  assert.equal(
+    playCommands(
+      start,
+      edited((input) => {
+        input.play.hp = 12;
+      }, start),
+    ),
+    undefined,
+  );
+});
+
+void test("an edit commands do not make needs a document save", () => {
   const cases: ((input: Inputs) => void)[] = [
-    (input) => (input.play.hp = 5),
     (input) => (input.build.baseScores["STR"] = 15),
-    (input) => (required(input.play.inventory[0]).notes = "Fletched in Greywatch."),
-    (input) => input.play.inventory.push({ ...required(input.play.inventory[0]), id: "bolts" }),
-    (input) => (input.play.inventory = []),
-    (input) => (input.play.quickUse = ["arrows"]),
+    (input) => input.play.inventory.unshift({ ...required(input.play.inventory[0]), id: "bolts" }),
+    (input) =>
+      input.play.inventory.push({
+        ...required(input.play.inventory[0]),
+        id: "ring",
+        grantId: "grant-ring",
+      }),
+    (input) => (required(input.play.inventory[0]).grantId = "grant-arrows"),
+    (input) => (input.play.hands = { main: "arrows", off: "", grip: "one" }),
+    (input) => (input.play.activeFeatures["rage"] = true),
     // A level or an amount being typed is not a value yet.
     (input) => (required(input.play.conditions?.[0]).level = 0),
     (input) => (input.play.currency.gp = 2.5),
     (input) => (input.play.currency["doubloon"] = 1),
     (input) => (input.play.resourceUses["second-wind"] = -1),
     (input) => (required(input.play.inventory[0]).quantity = -1),
+    (input) => (required(input.play.inventory[0]).quantity = 1.5),
   ];
   for (const [index, change] of cases.entries())
-    assert.equal(playCommands(played, edited(change, played)), undefined, "case " + index);
+    assert.equal(playCommands(played, edited(change, played), true), undefined, "case " + index);
   // Together with a command's edit it is still a document.
   assert.equal(
     playCommands(
       played,
       edited((input) => {
         input.play.currency.gp = 11;
-        input.play.hp = 5;
+        input.build.baseScores["STR"] = 15;
       }, played),
+      true,
     ),
     undefined,
   );

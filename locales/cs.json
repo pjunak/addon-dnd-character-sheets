@@ -811,6 +811,8 @@
       "This character is {0} bytes; the rules engine accepts at most {1}. The saved character remains readable, printable and exportable.": "Tato postava má {0} bajtů; engine pravidel přijme nejvýše {1}. Uloženou postavu lze nadále číst, tisknout a exportovat.",
       "Choose a supported coin.": "Vyber podporovanou minci.",
       "The character does not have that many coins.": "Postava tolik mincí nemá.",
+      "This item is already in the inventory.": "Tento předmět už ve výbavě je.",
+      "An item of a DM grant is added by the grant.": "Předmět z daru od PJ přidává sám dar.",
       "This item is no longer in the inventory.": "Tento předmět už ve výbavě není.",
       "The character does not have that many of this item.": "Postava tolik kusů tohoto předmětu nemá.",
       "Base": "Základ",

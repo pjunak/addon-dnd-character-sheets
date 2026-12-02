@@ -525,7 +525,18 @@ func (b *viewBuilder) view() View {
 			{Operation: Operation(model.PlayRest), Rest: model.RestLong, Available: ready},
 		}
 		inspired := !view.Vitals.Inspiration
-		view.Commands = append(view.Commands, b.own(ViewCommand{Operation: Operation(PlaySetInspiration), Enabled: &inspired})...)
+		// Coins count toward carried weight unless that was switched off.
+		coinWeight := b.inputs.Play.CoinWeight != nil && !*b.inputs.Play.CoinWeight
+		for _, command := range []ViewCommand{
+			{Operation: Operation(PlaySetInspiration), Enabled: &inspired},
+			{Operation: Operation(PlaySetCoinWeight), Enabled: &coinWeight},
+			{Operation: Operation(PlayAddItem), Needs: []string{"item"}},
+			{Operation: Operation(PlayPutContainer), Needs: []string{"container"}},
+			{Operation: Operation(PlayRemoveContainer), Needs: []string{"key"}},
+			{Operation: Operation(PlaySetQuickUse), Needs: []string{"itemIds"}},
+		} {
+			view.Commands = append(view.Commands, b.own(command)...)
+		}
 	}
 	return view
 }
@@ -1128,7 +1139,13 @@ func (b *viewBuilder) items() []ViewEntry {
 				}}
 			}
 		}
-		entry.Commands = append(entry.Commands, b.own(ViewCommand{Operation: Operation(PlayChangeItemQuantity), ItemID: item.ID, Needs: []string{"amount"}})...)
+		for _, command := range []ViewCommand{
+			{Operation: Operation(PlayChangeItemQuantity), ItemID: item.ID, Needs: []string{"amount"}},
+			{Operation: Operation(PlayEditItem), Needs: []string{"item"}},
+			{Operation: Operation(PlayRemoveItem), ItemID: item.ID},
+		} {
+			entry.Commands = append(entry.Commands, b.own(command)...)
+		}
 		entries = append(entries, entry)
 	}
 	return entries

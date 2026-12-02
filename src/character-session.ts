@@ -1,16 +1,14 @@
 import type { Difference, Inputs, Response, Result, State } from "./character-model.js";
 import type { BuilderNavigation } from "./character-builder-nav.js";
 import {
-  applyPlayCommand,
   blank,
   mergeCharacter,
   newId,
   object,
-  playCommands,
   reconcileCharacter,
-  sameCharacter,
   type CharacterRequest,
 } from "./character-client.js";
+import { applyPlayCommand, playCommands, sameCharacter } from "./character-commands.js";
 import { previewProblems } from "./character-comparison.js";
 import { issueWording, responseWording } from "./character-feedback.js";
 import type { Wording } from "./character-locale.js";
@@ -160,9 +158,9 @@ function commandOnWire(request: CharacterRequest, again: boolean): CharacterRequ
 /**
  * The save session of a character element. It reads the saved character,
  * saves edits automatically, sends commands, and keeps every request whose
- * outcome is not confirmed until the user resolves it. An edit that play
- * commands can express (a condition, Inspiration, a spent use, coins, an item
- * count) is saved as those commands; any other edit saves the inputs as a
+ * outcome is not confirmed until the user resolves it. An edit of what a
+ * character does and carries in play is saved as the play commands that make
+ * it (`character-commands.ts`); an edit of the build saves the inputs as a
  * document. The worker is the only writer; conflict merging belongs to
  * `character-client.ts`.
  */
@@ -472,7 +470,9 @@ export class CharacterSession {
         if (!s.attempt) {
           // Commands need a saved sheet under adopted rules; until then the document is saved.
           const commands =
-            s.saved?.state && !s.saved.rulesChanged ? playCommands(s.base, s.input) : undefined;
+            s.saved?.state && !s.saved.rulesChanged
+              ? playCommands(s.base, s.input, s.evaluation?.ready === true)
+              : undefined;
           if (commands?.length === 0) {
             // Nothing an editor authored differs from the saved character.
             s.dirty = false;

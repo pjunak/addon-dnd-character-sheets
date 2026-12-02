@@ -31,8 +31,9 @@ friendly and the code clear. Old formats and extra hardening are low priority.
   authenticates DM commands and saves current state automatically, with
   optimistic revisions. Imports use exact replacement previews. There is no
   character history and no device draft.
-- `src/character-client.ts` owns browser service calls, transfer, conflict
-  merging and which play commands an edit becomes. Rules-engine calls stay serializable and versioned; never pick a
+- `src/character-client.ts` owns browser service calls, transfer and conflict
+  merging; `src/character-commands.ts` owns which play commands an edit
+  becomes, and mirrors what the worker's own commands do. Rules-engine calls stay serializable and versioned; never pick a
   provider by add-on ID.
 - `src/character-session.ts` owns save state (autosave, commands, retries,
   handoff). It never touches the DOM, so `tests/session.test.mts` drives it

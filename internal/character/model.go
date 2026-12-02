@@ -12,7 +12,7 @@ import (
 )
 
 const Contract = "dnd5e.character"
-const Version = "4.2.0"
+const Version = "4.3.0"
 const SchemaVersion = "6.2.0"
 
 var reference = workerrpc.AddonDataReference{Kind: workerrpc.AddonDataRecordExtension, DataID: "dnd-sheets"}

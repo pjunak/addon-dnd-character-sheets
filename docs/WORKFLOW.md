@@ -108,7 +108,7 @@ the sheet neither stores nor prints them.
 ## Saving and transfer
 
 There are no character history, undo, restore, draft, or manual save controls.
-The native worker provides `dnd5e.character` 4.2.0 to the add-on's own UI
+The native worker provides `dnd5e.character` 4.3.0 to the add-on's own UI
 (through the host's `services.own`) and writes only current schema-5 state. The host's `workerOnly` extension policy keeps browsers from
 bypassing authenticated commands without retaining snapshots.
 
@@ -119,11 +119,12 @@ identity, saved projections and evidence remain explicit. DM grants require the
 current DM's authority, and amendments/revocations replace/remove the current
 grant instead of accumulating superseded entries.
 
-Autosave coalesces input and serializes writes. An edit of a condition,
-Inspiration, a spent use, coins or an item count is saved as play commands,
-which the worker makes on the character as it is now, so a change someone else
-saved meanwhile is kept and coins or uses both sides changed add up. Any other
-edit saves the inputs as a document. Disjoint concurrent fields can
+Autosave coalesces input and serializes writes. An edit of what the character
+does and carries in play (conditions, Inspiration, spent uses, coins, items,
+containers, quick-use pins, hit points, prepared spells) is saved as play
+commands, which the worker makes on the character as it is now, so a change
+someone else saved meanwhile is kept and coins or uses both sides changed add
+up. An edit of the build saves the inputs as a document. Disjoint concurrent fields can
 merge; overlapping edits stay pending with a visible conflict. Rejected values
 stay editable with their save blockers. Save feedback and retry actions remain
 inside the active inventory/picker dialog when one is open, so the modal never

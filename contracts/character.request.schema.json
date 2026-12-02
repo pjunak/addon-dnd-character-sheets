@@ -546,6 +546,22 @@
         {
           "additionalProperties": false,
           "properties": {
+            "item": {
+              "$ref": "#/$defs/Item"
+            },
+            "operation": {
+              "const": "add-item"
+            }
+          },
+          "required": [
+            "operation",
+            "item"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "key": {
               "type": "string"
             },
@@ -710,6 +726,22 @@
         {
           "additionalProperties": false,
           "properties": {
+            "item": {
+              "$ref": "#/$defs/Item"
+            },
+            "operation": {
+              "const": "edit-item"
+            }
+          },
+          "required": [
+            "operation",
+            "item"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "operation": {
               "const": "end-concentration"
             }
@@ -744,6 +776,54 @@
           },
           "required": [
             "operation"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "container": {
+              "$ref": "#/$defs/Container"
+            },
+            "operation": {
+              "const": "put-container"
+            }
+          },
+          "required": [
+            "operation",
+            "container"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "remove-container"
+            }
+          },
+          "required": [
+            "operation",
+            "key"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "itemId": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "remove-item"
+            }
+          },
+          "required": [
+            "operation",
+            "itemId"
           ],
           "type": "object"
         },
@@ -879,6 +959,22 @@
         {
           "additionalProperties": false,
           "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "operation": {
+              "const": "set-coin-weight"
+            }
+          },
+          "required": [
+            "operation",
+            "enabled"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "key": {
               "type": "string"
             },
@@ -969,6 +1065,25 @@
           "required": [
             "operation",
             "enabled"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "itemIds": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "operation": {
+              "const": "set-quick-use"
+            }
+          },
+          "required": [
+            "operation",
+            "itemIds"
           ],
           "type": "object"
         },

@@ -806,6 +806,8 @@
       "This character is {0} bytes; the rules engine accepts at most {1}. The saved character remains readable, printable and exportable.": "This character is {0} bytes; the rules engine accepts at most {1}. The saved character remains readable, printable and exportable.",
       "Choose a supported coin.": "Choose a supported coin.",
       "The character does not have that many coins.": "The character does not have that many coins.",
+      "This item is already in the inventory.": "This item is already in the inventory.",
+      "An item of a DM grant is added by the grant.": "An item of a DM grant is added by the grant.",
       "This item is no longer in the inventory.": "This item is no longer in the inventory.",
       "The character does not have that many of this item.": "The character does not have that many of this item.",
       "Base": "Base",

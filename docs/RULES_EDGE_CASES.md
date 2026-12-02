@@ -144,13 +144,21 @@ commands, which the rules apply):
 | `set-inspiration` | `enabled` | Gives or spends Heroic Inspiration |
 | `spend-resource` | `key`, `amount` | Spends that many more uses of a limited use or slot; a negative amount gives uses back |
 | `change-coins` | `coin`, `amount` | Adds coins, or takes them with a negative amount |
-| `change-item-quantity` | `itemId`, `amount` | Adds to an item's count, or takes from it |
+| `set-coin-weight` | `enabled` | Counts coins toward carried weight, or leaves them out |
+| `add-item` | `item` | Adds an inventory entry under the ID the caller chose |
+| `edit-item` | `item` | Replaces what the player authored of an entry; its count and DM grant stay |
+| `change-item-quantity` | `itemId`, `amount` | Adds to an item's count, or takes from it; an emptied entry is no longer worn or attuned |
+| `remove-item` | `itemId` | Removes an entry with its quick-use pin and the uses, switches and spell choices it gave |
+| `put-container` | `container` | Adds a container or renames it |
+| `remove-container` | `key` | Removes a container; what was in it stays, loose |
+| `set-quick-use` | `itemIds` | Sets the pinned items, in the order shown |
 
 Counts change by an amount and are never set, so a command means the same on
 a character someone else changed in the meantime. The worker makes its own
 commands on the saved inputs and has the rules check the result as they check
-any save; an unknown condition or more uses spent than there are refuses the
-command with the rules' reason (`status: "invalid"`), and nothing is saved.
+any save; an unknown condition, more uses spent than there are or an item in
+a container that is gone refuses the command with the rules' reason
+(`status: "invalid"`), and nothing is saved.
 
 A command says what to change, so it need not name a revision: without
 `expectedRevision` it is made on the character as it is now, and one that
@@ -315,7 +323,7 @@ state do not gain default fields.
 
 ## Automatic saving
 
-`dnd5e.character` 4.2.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
+`dnd5e.character` 4.3.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
 using `character.v3` / `character-response.v3`. There is no history, revision
 lookup, comparison or restoration. Transfers contain the current character
 only; there is no browser draft or frozen-import store.
@@ -359,14 +367,17 @@ raising the maximum never heals. Other authored play state is preserved unless e
 changed. Amending/revoking a DM grant replaces or removes its current entry,
 without retaining superseded grants.
 
-The browser serializes and coalesces pending edits. When the page's inputs
-differ from the saved ones only in what [play commands](#play-commands)
-express (conditions, Inspiration, spent uses, coins, item counts) and a sheet
-is saved under adopted rules, the session saves the difference as those
-commands, one at a time (`playCommands` in `src/character-client.ts`): counts
-go as amounts, each answer is the character as it is now, and edits a command
-did not carry stay on the page and follow. Any other difference saves the
-inputs as a document. Independent concurrent fields
+The browser serializes and coalesces pending edits. When [play
+commands](#play-commands) make the whole difference between the page's inputs
+and the saved ones, and a sheet is saved under adopted rules, the session
+saves the difference as those commands, one at a time (`playCommands` in
+`src/character-commands.ts`): counts go as amounts, each answer is the
+character as it is now, and edits a command did not carry stay on the page and
+follow. That covers conditions, Inspiration, spent uses, coins, the inventory
+with its containers and pins, and, for a finished character, hit points and
+prepared spells through the Engine's `set-hp`, `set-temporary-hp` and
+`select-spell`. Any other difference (the build, a reordered inventory, hit
+points of an unfinished character) saves the inputs as a document. Independent concurrent fields
 can rebase automatically; overlapping fields/arrays remain pending with a visible
 conflict. Rejected autosaves keep the input, show the Engine's save blockers and
 retain the active text field/caret. A newer correction continues automatically
