@@ -1137,6 +1137,18 @@ export function defineCharacterElement(
           ),
         ),
       );
+      // Rules that left the character as it was are adopted without a review;
+      // say which calculated values they changed.
+      if (this.#saved?.adopted.length)
+        provider.append(
+          el(
+            "p",
+            this.#t(
+              "The rules were updated. Nothing you chose changed; these calculated values did:",
+            ),
+          ),
+          comparisonView(this.#saved.adopted, undefined, this.#context?.host.locale),
+        );
       if (this.#saved?.rulesChanged) {
         const { dirty, attempt } = this.#session.state;
         if (dirty)

@@ -162,7 +162,13 @@ limits, with correctable local errors kept inside the dialog. Print uses the
 saved projection and includes origin, class/level and currency by default.
 
 Without compatible rules, saved values, printing and export remain usable.
-Changed rules require explicit adoption in Tools before anything is saved.
+Changed rules that leave the character as the player made it are adopted by
+themselves: the sheet stays usable, Tools lists the calculated values that
+changed, and the next save stores the new rules. That holds when the character
+can still be saved under the new rules, they raise nothing it did not already
+have (a withdrawn selection, a new required choice) and every authored value
+stays as it was. Any other change requires explicit adoption in Tools before
+anything is saved.
 Builder and other edits stay open meanwhile, so a character the new rules reject
 can be repaired; a DM can also revoke or amend existing grants. Play actions and
 new DM grants wait for the adoption. When an autosave discovers the change,

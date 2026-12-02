@@ -192,7 +192,10 @@ empty group. Saving-throw shields show and name their saved training state.
 status. Transfers use `dnd-character.v5` / schema 6.2.0 and contain the current
 character only; older `dnd-character.v4` / 6.1.0, `dnd-character.v3` / 6.0.0 and
 `dnd-character.v2` / 5.0.0 exports still import. Changed
-installed rules require explicit adoption. If an autosave discovers changed
+installed rules that leave the character as the player made it are adopted by
+themselves, and Tools lists the calculated values they changed
+([when](docs/RULES_EDGE_CASES.md#rules-and-transfer)). Any other change
+requires explicit adoption. If an autosave discovers such changed
 rules, **Review changed rules** opens Tools; explicit adoption can save the
 pending edits together with the new rules, and removes (and lists) saved
 selections those rules no longer allow. Builder edits and a DM's grant

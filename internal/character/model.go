@@ -93,6 +93,11 @@ type Response struct {
 	Token        string         `json:"token,omitempty"`
 	ExpiresAt    string         `json:"expiresAt,omitempty"`
 	RulesChanged bool           `json:"rulesChanged"`
+	// Adopted lists the calculated sheet values that changed when changed
+	// rules were adopted without review, because they left everything the
+	// player authored as it was. The next save stores the adopted rules; until
+	// then every answer repeats the list.
+	Adopted []Difference `json:"adopted,omitempty"`
 	// Withdrawn lists the saved selections this change removed because the
 	// rules no longer allow them.
 	Withdrawn []Difference `json:"withdrawn,omitempty"`

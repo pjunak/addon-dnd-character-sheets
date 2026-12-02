@@ -188,6 +188,23 @@ func (c *Coordinator) handle(ctx context.Context, rpc workerrpc.Request, request
 	response.Evaluation = &evaluation.Evaluation
 	response.Policy = evaluation.Policy
 	response.RulesChanged = state != nil && !reflect.DeepEqual(state.Rules, rules)
+	if response.RulesChanged {
+		// Changed rules that leave the saved character as it was are adopted
+		// without review; anything else waits for the explicit adoption. Only a
+		// load evaluates the saved inputs as they are, so every other request
+		// evaluates them once more to judge the change by itself.
+		baseline, judged := evaluation.Evaluation, true
+		if method != "load" {
+			unchanged, sameRules, baselineErr := c.evaluate(ctx, rpc.Meta, cloneInputs(state.Inputs), nil)
+			baseline, judged = unchanged.Evaluation, baselineErr == nil && reflect.DeepEqual(sameRules, rules)
+		}
+		if judged {
+			if changes, quiet := quietChange(state, baseline); quiet {
+				response.RulesChanged = false
+				response.Adopted = changes
+			}
+		}
+	}
 	// Grant changes travel with edits only until changed rules are adopted;
 	// otherwise they need their own commands.
 	if carriesGrants && !response.RulesChanged {

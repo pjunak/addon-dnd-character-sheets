@@ -482,14 +482,14 @@ func TestAPlayAnswerCarriesTheViewInsteadOfTheStateAndEvaluation(t *testing.T) {
 	if err != nil || receipt.View == nil || receipt.View.Playable {
 		t.Fatalf("receipt: %+v %v", receipt, err)
 	}
-	// Changed rules show the saved sheet until they are adopted.
-	engine.generation = "engine-two"
+	// Changed rules that need a review show the saved sheet until they are adopted.
+	engine.generation, engine.notice = "engine-two", "raised-by-the-new-rules"
 	changed, err := invoke(t, c, meta, "load", Request{View: true})
 	if err != nil || !changed.RulesChanged || changed.View == nil || changed.View.Playable {
 		t.Fatalf("changed rules: %+v %v", changed, err)
 	}
 	// A change the rules refuse shows the saved sheet, not the refused one.
-	engine.generation = "engine-one"
+	engine.generation, engine.notice = "engine-one", ""
 	engine.inspect = func(model.Inputs) []model.Issue { return []model.Issue{{ID: "blocked", Severity: "blocker"}} }
 	input.Play.Currency["gp"] = 99
 	refused, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "second-save", ExpectedRevision: 1, Inputs: &input, View: true})

@@ -39,6 +39,8 @@ export interface SavedCharacter {
   readonly status: string;
   /** The saved sheet was calculated with other rules than the current ones. */
   readonly rulesChanged: boolean;
+  /** Calculated values that changed when changed rules were adopted without review. */
+  readonly adopted: readonly Difference[];
 }
 
 /** Everything the session knows about one character view. */
@@ -137,6 +139,7 @@ function savedCharacter(response: Response): SavedCharacter {
     state: response.state,
     status: response.status,
     rulesChanged: response.rulesChanged,
+    adopted: response.adopted ?? [],
   };
 }
 

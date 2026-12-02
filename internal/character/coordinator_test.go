@@ -58,6 +58,8 @@ type fakeEngine struct {
 	// unasked counts calls that did not ask for temporary effects.
 	unasked int
 	marks   []model.TemporaryEffect
+	// notice is an issue the rules raise without refusing the character.
+	notice string
 }
 
 func (engine *fakeEngine) Call(_ context.Context, _ *workerrpc.Meta, call workerrpc.ServiceCall) (workerrpc.ServiceResult, error) {
@@ -81,6 +83,9 @@ func (engine *fakeEngine) Call(_ context.Context, _ *workerrpc.Meta, call worker
 	if engine.inspect != nil {
 		result.Evaluation.Issues = engine.inspect(input)
 		result.Evaluation.Ready = len(result.Evaluation.Issues) == 0
+	}
+	if engine.notice != "" {
+		result.Evaluation.Issues = append(result.Evaluation.Issues, model.Issue{ID: engine.notice, Severity: model.SeverityWarning})
 	}
 	return workerrpc.ServiceResult{ProviderAddonID: "synthetic-engine", ProviderContractVersion: "5.0.0", ProviderGeneration: engine.generation, Result: raw(result)}, nil
 }
@@ -272,7 +277,8 @@ func TestSaveAdoptsChangedRulesWithPendingInputAndClearsRecovery(t *testing.T) {
 		t.Fatalf("create: %+v %v", created, err)
 	}
 	input.Play.Currency = map[string]float64{"gp": 9}
-	engine.generation = "engine-two"
+	// Rules that raise something new about the character wait for review.
+	engine.generation, engine.notice = "engine-two", "raised-by-the-new-rules"
 	request := Request{Operation: "build", OperationID: "pending-character", ExpectedRevision: created.Revision, Inputs: &input}
 	blocked, err := invoke(t, c, meta, "save", request)
 	if err != nil || blocked.Status != "rules-changed" || !blocked.RulesChanged || data.writes != 1 || data.state.Inputs.Play.Currency["gp"] != 0 {

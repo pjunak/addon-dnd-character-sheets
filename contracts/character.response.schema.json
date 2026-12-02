@@ -5979,6 +5979,12 @@
     "actorId": {
       "type": "string"
     },
+    "adopted": {
+      "items": {
+        "$ref": "#/$defs/Difference"
+      },
+      "type": "array"
+    },
     "changes": {
       "items": {
         "$ref": "#/$defs/Difference"

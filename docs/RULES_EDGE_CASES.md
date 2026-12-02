@@ -613,7 +613,19 @@ stored; mechanical changes stay disabled. Spell, sheet and projection details sh
 one adapter for the host's closed saved-evidence contract. Stored metadata and
 spell facts stay in the projection; detail controls receive only their reference,
 name, summary and hash. This preserves readable spell labels without a provider.
-Loading never adopts changed rules. Tools provides explicit adoption. Until
+Changed rules are judged on the saved character alone: the worker evaluates
+the saved inputs, unchanged, under the new rules (`quietChange` in
+`internal/character/adoption.go`). The change needs no review when that result
+can still be saved, has no issue the saved projection lacked (a withdrawn
+selection, a new required choice) and returns every authored input as it was,
+apart from the evaluation time. The answer then says `rulesChanged: false` and
+lists the calculated sheet values that differ in `adopted`, and the next save
+stores the new rules and projection. Loading still writes nothing, so until
+that save the stored projection, and with it print, is the old rules' and
+every answer repeats `adopted`. While the rules differ, a request other than
+`load` costs one more Engine evaluation.
+
+Any other change waits for the player. Tools provides explicit adoption. Until
 then, Builder, spell and other authored edits stay available so a character the
 new rules reject can be repaired; their autosaves answer `rules-changed` and keep
 the input for the adoption; a DM's grant revocations and amendments do too.

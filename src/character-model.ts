@@ -880,6 +880,7 @@ export interface Response {
   token?: string;
   expiresAt?: string;
   rulesChanged: boolean;
+  adopted?: Array<Difference>;
   withdrawn?: Array<Difference>;
 }
 
