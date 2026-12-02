@@ -135,7 +135,9 @@ by the worker (`internal/character/view.go`) so that no client derives it:
 rules: after changed rules that are not adopted, without compatible rules, for
 a change the rules refused, and in a receipt that only confirms a repeated
 save. It then lists no castable spells, condition options, commands or marks;
-a client that needs them loads again.
+a client that needs them loads again. `ready` says whether the character is
+complete under the current rules; an unfinished one is playable but lists
+every command unavailable.
 
 Conditions, Inspiration, resource uses, coins and inventory are not commands
 yet; they are saved through `inputs` as before (see the host's ADR-0009).

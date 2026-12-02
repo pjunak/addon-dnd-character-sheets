@@ -1291,6 +1291,7 @@ export interface Term {
 export interface View {
   contractVersion: string;
   playable: boolean;
+  ready: boolean;
   identity: ViewIdentity;
   vitals: ViewVitals;
   gear: ViewGear;

@@ -21,7 +21,10 @@ type View struct {
 	// current rules: after changed rules, without compatible rules, or in a
 	// receipt that only confirms a save. It then lists no castable spells,
 	// condition options or commands, and no temporary-effect marks.
-	Playable bool         `json:"playable"`
+	Playable bool `json:"playable"`
+	// Ready is whether the character is complete under the current rules, so
+	// that play commands can run; an unfinished one lists them unavailable.
+	Ready    bool         `json:"ready"`
 	Identity ViewIdentity `json:"identity"`
 	Vitals   ViewVitals   `json:"vitals"`
 	Gear     ViewGear     `json:"gear"`
@@ -470,6 +473,7 @@ func (b *viewBuilder) view() View {
 	view := View{
 		ContractVersion:  ViewVersion,
 		Playable:         b.live != nil,
+		Ready:            b.live != nil && b.live.Ready,
 		Identity:         b.identity(),
 		Vitals:           b.vitals(),
 		Training:         ViewTraining{Armor: texts(b.calc.Proficiencies.Armor), Weapons: texts(b.calc.Proficiencies.Weapons), Tools: texts(b.calc.Proficiencies.Tools)},

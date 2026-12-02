@@ -322,8 +322,8 @@ func TestItemsSayWhereTheyAreAndWhatTheyAccept(t *testing.T) {
 
 func TestTheSheetsOwnValuesAndMarks(t *testing.T) {
 	view := wardenView()
-	if !view.Playable || view.ContractVersion != ViewVersion {
-		t.Fatal(view.Playable, view.ContractVersion)
+	if !view.Playable || !view.Ready || view.ContractVersion != ViewVersion {
+		t.Fatal(view.Playable, view.Ready, view.ContractVersion)
 	}
 	vitals := view.Vitals
 	if vitals.HitPoints != 31 || vitals.MaxHitPoints != 44 || vitals.TemporaryHitPoints != 5 || vitals.ArmorClass != 18 || !vitals.Inspiration || vitals.D20Adjustment != -2 ||
@@ -383,6 +383,9 @@ func TestACharacterThatIsNotReadyAcceptsNoCommand(t *testing.T) {
 	result := wardenResult()
 	result.Ready = false
 	view := viewOf(result.Sheet, result.Inputs, result.Evidence, &result)
+	if !view.Playable || view.Ready {
+		t.Fatal("an unfinished character is shown under the current rules, not ready", view.Playable, view.Ready)
+	}
 	commands := append([]ViewCommand{}, view.Commands...)
 	for _, current := range view.Entries {
 		commands = append(commands, current.Commands...)
@@ -403,7 +406,7 @@ func TestASavedSheetWithoutRulesIsShownButNotPlayable(t *testing.T) {
 	result := wardenResult()
 	saved := projectionOf(result)
 	view := viewOf(saved.Sheet, result.Inputs, saved.Evidence, nil)
-	if view.Playable || len(view.ConditionOptions) != 0 || len(view.Commands) != 0 || len(view.Vitals.Marks) != 0 {
+	if view.Playable || view.Ready || len(view.ConditionOptions) != 0 || len(view.Commands) != 0 || len(view.Vitals.Marks) != 0 {
 		t.Fatalf("view: %s", raw(view))
 	}
 	for _, current := range view.Entries {
