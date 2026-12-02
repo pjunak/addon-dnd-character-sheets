@@ -1247,6 +1247,9 @@
     },
     "token": {
       "type": "string"
+    },
+    "view": {
+      "type": "boolean"
     }
   },
   "required": [

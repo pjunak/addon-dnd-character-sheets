@@ -12,7 +12,7 @@ import (
 )
 
 const Contract = "dnd5e.character"
-const Version = "4.0.0"
+const Version = "4.1.0"
 const SchemaVersion = "6.2.0"
 
 var reference = workerrpc.AddonDataReference{Kind: workerrpc.AddonDataRecordExtension, DataID: "dnd-sheets"}
@@ -67,19 +67,27 @@ type Request struct {
 	Token             string             `json:"token,omitempty"`
 	AdoptRules        bool               `json:"adoptRules,omitempty"`
 	ReauthorizeGrants bool               `json:"reauthorizeGrants,omitempty"`
+	// View asks for the play answer: the play view and the authored inputs
+	// instead of the saved state and the evaluation.
+	View bool `json:"view,omitempty"`
 }
 type Response struct {
 	ContractVersion string `json:"contractVersion"`
 	Status          string `json:"status"`
 	Message         string `json:"message"`
 	// MessageText is Message with its catalog key when it has one.
-	MessageText  *MessageText   `json:"messageText,omitempty"`
-	Key          string         `json:"key"`
-	Revision     int64          `json:"revision"`
-	ActorID      string         `json:"actorId"`
-	Role         string         `json:"role"`
-	State        *State         `json:"state,omitempty"`
-	Evaluation   *model.Result  `json:"evaluation,omitempty"`
+	MessageText *MessageText  `json:"messageText,omitempty"`
+	Key         string        `json:"key"`
+	Revision    int64         `json:"revision"`
+	ActorID     string        `json:"actorId"`
+	Role        string        `json:"role"`
+	State       *State        `json:"state,omitempty"`
+	Evaluation  *model.Result `json:"evaluation,omitempty"`
+	// View and Inputs are the play answer of a request with View: the saved
+	// character as a sheet shows it in play, and what the player authored.
+	// They are absent for a character without a sheet.
+	View         *View          `json:"view,omitempty"`
+	Inputs       *model.Inputs  `json:"inputs,omitempty"`
 	Policy       map[string]any `json:"policy,omitempty"`
 	Changes      []Difference   `json:"changes,omitempty"`
 	Token        string         `json:"token,omitempty"`

@@ -4872,6 +4872,1069 @@
       ],
       "type": "object"
     },
+    "View": {
+      "additionalProperties": false,
+      "properties": {
+        "commands": {
+          "items": {
+            "$ref": "#/$defs/ViewCommand"
+          },
+          "type": "array"
+        },
+        "conditionOptions": {
+          "items": {
+            "$ref": "#/$defs/ViewConditionOption"
+          },
+          "type": "array"
+        },
+        "contractVersion": {
+          "type": "string"
+        },
+        "defences": {
+          "$ref": "#/$defs/ViewDefences"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/ViewEntry"
+          },
+          "type": "array"
+        },
+        "gear": {
+          "$ref": "#/$defs/ViewGear"
+        },
+        "identity": {
+          "$ref": "#/$defs/ViewIdentity"
+        },
+        "playable": {
+          "type": "boolean"
+        },
+        "training": {
+          "$ref": "#/$defs/ViewTraining"
+        },
+        "vitals": {
+          "$ref": "#/$defs/ViewVitals"
+        }
+      },
+      "required": [
+        "contractVersion",
+        "playable",
+        "identity",
+        "vitals",
+        "gear",
+        "training",
+        "defences",
+        "entries",
+        "conditionOptions",
+        "commands"
+      ],
+      "type": "object"
+    },
+    "ViewAbility": {
+      "additionalProperties": false,
+      "properties": {
+        "checkRoll": {
+          "enum": [
+            "advantage",
+            "disadvantage"
+          ],
+          "type": "string"
+        },
+        "modifier": {
+          "type": "integer"
+        },
+        "save": {
+          "type": "integer"
+        },
+        "saveProficient": {
+          "type": "boolean"
+        },
+        "saveRoll": {
+          "enum": [
+            "advantage",
+            "disadvantage"
+          ],
+          "type": "string"
+        },
+        "score": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "score",
+        "modifier",
+        "save",
+        "saveProficient"
+      ],
+      "type": "object"
+    },
+    "ViewAttack": {
+      "additionalProperties": false,
+      "properties": {
+        "damage": {
+          "type": "string"
+        },
+        "damageType": {
+          "type": "string"
+        },
+        "mastery": {
+          "type": "string"
+        },
+        "masteryUsable": {
+          "type": "boolean"
+        },
+        "properties": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "range": {
+          "$ref": "#/$defs/ViewRange"
+        },
+        "reach": {
+          "type": "integer"
+        },
+        "roll": {
+          "enum": [
+            "advantage",
+            "disadvantage"
+          ],
+          "type": "string"
+        },
+        "toHit": {
+          "type": "integer"
+        },
+        "versatileDamage": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "toHit",
+        "damage",
+        "damageType",
+        "properties",
+        "masteryUsable"
+      ],
+      "type": "object"
+    },
+    "ViewAttunement": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "over": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "count",
+        "limit",
+        "over"
+      ],
+      "type": "object"
+    },
+    "ViewCarrying": {
+      "additionalProperties": false,
+      "properties": {
+        "capacityLb": {
+          "type": "number"
+        },
+        "weightLb": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "weightLb",
+        "capacityLb"
+      ],
+      "type": "object"
+    },
+    "ViewCaster": {
+      "additionalProperties": false,
+      "properties": {
+        "ability": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "preparedCount": {
+          "type": "integer"
+        },
+        "preparedLimit": {
+          "type": "integer"
+        },
+        "saveDC": {
+          "type": "integer"
+        },
+        "spellAttack": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "level",
+        "ability",
+        "saveDC",
+        "spellAttack",
+        "preparedCount",
+        "preparedLimit"
+      ],
+      "type": "object"
+    },
+    "ViewClass": {
+      "additionalProperties": false,
+      "properties": {
+        "classId": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/$defs/ViewRecord"
+        },
+        "subclass": {
+          "$ref": "#/$defs/ViewNamed"
+        }
+      },
+      "required": [
+        "classId",
+        "name",
+        "level"
+      ],
+      "type": "object"
+    },
+    "ViewCoin": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "amount"
+      ],
+      "type": "object"
+    },
+    "ViewCommand": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "classId": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "needs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "operation": {
+          "enum": [
+            "cast-granted-spell",
+            "cast-ritual",
+            "cast-spell",
+            "consume-item",
+            "copy-spell",
+            "damage",
+            "end-concentration",
+            "heal",
+            "keep-concentration",
+            "replace-class-choice",
+            "rest",
+            "select-casting-ability",
+            "select-grant-spell",
+            "select-spell",
+            "set-grip",
+            "set-hand",
+            "set-hp",
+            "set-temporary-hp",
+            "spend-hit-die",
+            "swap-spell",
+            "toggle-feature"
+          ],
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "rest": {
+          "enum": [
+            "long",
+            "short"
+          ],
+          "type": "string"
+        },
+        "slot": {
+          "type": "string"
+        },
+        "spends": {
+          "type": "string"
+        },
+        "way": {
+          "enum": [
+            "atWill",
+            "free",
+            "noSlot",
+            "ritual",
+            "slot"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "available"
+      ],
+      "type": "object"
+    },
+    "ViewConcentration": {
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "saveAbility": {
+          "type": "string"
+        },
+        "saveBonus": {
+          "type": "integer"
+        },
+        "saveDC": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "type": "object"
+    },
+    "ViewCondition": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "granted": {
+          "type": "boolean"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "maximumLevel": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "maximumLevel",
+        "active",
+        "granted",
+        "summary"
+      ],
+      "type": "object"
+    },
+    "ViewConditionOption": {
+      "additionalProperties": false,
+      "properties": {
+        "canAdd": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "maximumLevel": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "nameKey": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/$defs/ViewRecord"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "summary",
+        "maximumLevel",
+        "canAdd"
+      ],
+      "type": "object"
+    },
+    "ViewDefences": {
+      "additionalProperties": false,
+      "properties": {
+        "conditionImmunities": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "damageImmunities": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "resistances": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "resistances",
+        "damageImmunities",
+        "conditionImmunities"
+      ],
+      "type": "object"
+    },
+    "ViewEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "ability": {
+          "$ref": "#/$defs/ViewAbility"
+        },
+        "attack": {
+          "$ref": "#/$defs/ViewAttack"
+        },
+        "caster": {
+          "$ref": "#/$defs/ViewCaster"
+        },
+        "coin": {
+          "$ref": "#/$defs/ViewCoin"
+        },
+        "commands": {
+          "items": {
+            "$ref": "#/$defs/ViewCommand"
+          },
+          "type": "array"
+        },
+        "concentration": {
+          "$ref": "#/$defs/ViewConcentration"
+        },
+        "condition": {
+          "$ref": "#/$defs/ViewCondition"
+        },
+        "feat": {
+          "$ref": "#/$defs/ViewFeat"
+        },
+        "feature": {
+          "$ref": "#/$defs/ViewFeature"
+        },
+        "hitDice": {
+          "$ref": "#/$defs/ViewHitDice"
+        },
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "$ref": "#/$defs/ViewItem"
+        },
+        "kind": {
+          "enum": [
+            "ability",
+            "attack",
+            "caster",
+            "coin",
+            "concentration",
+            "condition",
+            "feat",
+            "feature",
+            "hitDice",
+            "item",
+            "sense",
+            "skill",
+            "slot",
+            "spell",
+            "switch",
+            "use"
+          ],
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "marks": {
+          "items": {
+            "$ref": "#/$defs/ViewMark"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "nameKey": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/$defs/ViewRecord"
+        },
+        "sense": {
+          "$ref": "#/$defs/ViewSense"
+        },
+        "skill": {
+          "$ref": "#/$defs/ViewSkill"
+        },
+        "slot": {
+          "$ref": "#/$defs/ViewSlot"
+        },
+        "spell": {
+          "$ref": "#/$defs/ViewSpell"
+        },
+        "switch": {
+          "$ref": "#/$defs/ViewSwitch"
+        },
+        "use": {
+          "$ref": "#/$defs/ViewUse"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ViewFeat": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "type": "object"
+    },
+    "ViewFeature": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/ViewSource"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "type": "object"
+    },
+    "ViewGear": {
+      "additionalProperties": false,
+      "properties": {
+        "attunement": {
+          "$ref": "#/$defs/ViewAttunement"
+        },
+        "carrying": {
+          "$ref": "#/$defs/ViewCarrying"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "ViewHitDice": {
+      "additionalProperties": false,
+      "properties": {
+        "die": {
+          "type": "string"
+        },
+        "left": {
+          "type": "integer"
+        },
+        "maximum": {
+          "type": "integer"
+        },
+        "spent": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "die",
+        "maximum",
+        "left",
+        "spent"
+      ],
+      "type": "object"
+    },
+    "ViewIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "$ref": "#/$defs/ViewNamed"
+        },
+        "classes": {
+          "items": {
+            "$ref": "#/$defs/ViewClass"
+          },
+          "type": "array"
+        },
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "size": {
+          "type": "string"
+        },
+        "species": {
+          "$ref": "#/$defs/ViewNamed"
+        }
+      },
+      "required": [
+        "classes",
+        "languages"
+      ],
+      "type": "object"
+    },
+    "ViewItem": {
+      "additionalProperties": false,
+      "properties": {
+        "attuned": {
+          "type": "boolean"
+        },
+        "bodyPlacement": {
+          "type": "string"
+        },
+        "container": {
+          "type": "string"
+        },
+        "containerId": {
+          "type": "string"
+        },
+        "eachLb": {
+          "type": "number"
+        },
+        "hand": {
+          "enum": [
+            "main",
+            "off"
+          ],
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "quickUse": {
+          "type": "boolean"
+        },
+        "totalLb": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "quantity",
+        "location",
+        "attuned",
+        "quickUse"
+      ],
+      "type": "object"
+    },
+    "ViewMark": {
+      "additionalProperties": false,
+      "properties": {
+        "causes": {
+          "items": {
+            "$ref": "#/$defs/EffectCause"
+          },
+          "type": "array"
+        },
+        "tone": {
+          "enum": [
+            "bonus",
+            "mixed",
+            "penalty"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "tone",
+        "causes"
+      ],
+      "type": "object"
+    },
+    "ViewNamed": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/$defs/ViewRecord"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ViewRange": {
+      "additionalProperties": false,
+      "properties": {
+        "long": {
+          "type": "integer"
+        },
+        "normal": {
+          "type": "integer"
+        },
+        "thrown": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "normal",
+        "long",
+        "thrown"
+      ],
+      "type": "object"
+    },
+    "ViewRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "hash": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "type": "object"
+    },
+    "ViewSense": {
+      "additionalProperties": false,
+      "properties": {
+        "range": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "range"
+      ],
+      "type": "object"
+    },
+    "ViewSkill": {
+      "additionalProperties": false,
+      "properties": {
+        "ability": {
+          "type": "string"
+        },
+        "bonus": {
+          "type": "integer"
+        },
+        "roll": {
+          "enum": [
+            "advantage",
+            "disadvantage"
+          ],
+          "type": "string"
+        },
+        "training": {
+          "enum": [
+            "expertise",
+            "none",
+            "proficient"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "ability",
+        "bonus",
+        "training"
+      ],
+      "type": "object"
+    },
+    "ViewSlot": {
+      "additionalProperties": false,
+      "properties": {
+        "left": {
+          "type": "integer"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "maximum": {
+          "type": "integer"
+        },
+        "pact": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "level",
+        "maximum",
+        "left",
+        "pact"
+      ],
+      "type": "object"
+    },
+    "ViewSource": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "ViewSpell": {
+      "additionalProperties": false,
+      "properties": {
+        "castingTime": {
+          "type": "string"
+        },
+        "components": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "concentration": {
+          "type": "boolean"
+        },
+        "duration": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "material": {
+          "type": "string"
+        },
+        "range": {
+          "type": "string"
+        },
+        "ritual": {
+          "type": "boolean"
+        },
+        "school": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "components",
+        "concentration",
+        "ritual"
+      ],
+      "type": "object"
+    },
+    "ViewSwitch": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "source": {
+          "$ref": "#/$defs/ViewSource"
+        }
+      },
+      "required": [
+        "active",
+        "source"
+      ],
+      "type": "object"
+    },
+    "ViewTraining": {
+      "additionalProperties": false,
+      "properties": {
+        "armor": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tools": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "weapons": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "armor",
+        "weapons",
+        "tools"
+      ],
+      "type": "object"
+    },
+    "ViewUse": {
+      "additionalProperties": false,
+      "properties": {
+        "left": {
+          "type": "integer"
+        },
+        "maximum": {
+          "type": "integer"
+        },
+        "recharge": {
+          "items": {
+            "$ref": "#/$defs/Recharge"
+          },
+          "type": "array"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/ViewSource"
+        },
+        "spent": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "resource",
+        "maximum",
+        "left",
+        "spent",
+        "recharge",
+        "source"
+      ],
+      "type": "object"
+    },
+    "ViewVitals": {
+      "additionalProperties": false,
+      "properties": {
+        "armorClass": {
+          "type": "integer"
+        },
+        "d20Adjustment": {
+          "type": "integer"
+        },
+        "hitPoints": {
+          "type": "integer"
+        },
+        "initiative": {
+          "type": "integer"
+        },
+        "initiativeRoll": {
+          "enum": [
+            "advantage",
+            "disadvantage"
+          ],
+          "type": "string"
+        },
+        "inspiration": {
+          "type": "boolean"
+        },
+        "marks": {
+          "items": {
+            "$ref": "#/$defs/ViewMark"
+          },
+          "type": "array"
+        },
+        "maxHitPoints": {
+          "type": "integer"
+        },
+        "passivePerception": {
+          "type": "integer"
+        },
+        "proficiencyBonus": {
+          "type": "integer"
+        },
+        "speed": {
+          "type": "integer"
+        },
+        "temporaryHitPoints": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "hitPoints",
+        "maxHitPoints",
+        "temporaryHitPoints",
+        "armorClass",
+        "speed",
+        "initiative",
+        "proficiencyBonus",
+        "passivePerception",
+        "inspiration"
+      ],
+      "type": "object"
+    },
     "WeaponMastery": {
       "additionalProperties": false,
       "properties": {
@@ -4931,6 +5994,9 @@
     "expiresAt": {
       "type": "string"
     },
+    "inputs": {
+      "$ref": "#/$defs/Inputs"
+    },
     "key": {
       "type": "string"
     },
@@ -4961,6 +6027,9 @@
     },
     "token": {
       "type": "string"
+    },
+    "view": {
+      "$ref": "#/$defs/View"
     },
     "withdrawn": {
       "items": {

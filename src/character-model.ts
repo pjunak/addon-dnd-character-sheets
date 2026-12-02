@@ -740,6 +740,8 @@ export type PlayCommand =
   | { operation: "swap-spell"; classId: string; out: string; ref: string; }
   | { operation: "toggle-feature"; key: string; enabled: boolean; };
 
+export type PlayOperation = "cast-granted-spell" | "cast-ritual" | "cast-spell" | "consume-item" | "copy-spell" | "damage" | "end-concentration" | "heal" | "keep-concentration" | "replace-class-choice" | "rest" | "select-casting-ability" | "select-grant-spell" | "select-spell" | "set-grip" | "set-hand" | "set-hp" | "set-temporary-hp" | "spend-hit-die" | "swap-spell" | "toggle-feature";
+
 export interface PlayRoll {
   origin?: string;
   id: string;
@@ -840,6 +842,7 @@ export interface Request {
   token?: string;
   adoptRules?: boolean;
   reauthorizeGrants?: boolean;
+  view?: boolean;
 }
 
 export interface Resource {
@@ -870,6 +873,8 @@ export interface Response {
   role: string;
   state?: State;
   evaluation?: Result;
+  view?: View;
+  inputs?: Inputs;
   policy?: Record<string, unknown>;
   changes?: Array<Difference>;
   token?: string;
@@ -1281,6 +1286,293 @@ export interface Term {
   grantId?: string;
   status?: string;
 }
+
+export interface View {
+  contractVersion: string;
+  playable: boolean;
+  identity: ViewIdentity;
+  vitals: ViewVitals;
+  gear: ViewGear;
+  training: ViewTraining;
+  defences: ViewDefences;
+  entries: Array<ViewEntry>;
+  conditionOptions: Array<ViewConditionOption>;
+  commands: Array<ViewCommand>;
+}
+
+export interface ViewAbility {
+  score: number;
+  modifier: number;
+  checkRoll?: ViewRoll;
+  save: number;
+  saveProficient: boolean;
+  saveRoll?: ViewRoll;
+}
+
+export interface ViewAttack {
+  toHit: number;
+  roll?: ViewRoll;
+  damage: string;
+  damageType: string;
+  versatileDamage?: string;
+  properties: Array<string>;
+  mastery?: string;
+  masteryUsable: boolean;
+  reach?: number;
+  range?: ViewRange;
+}
+
+export interface ViewAttunement {
+  count: number;
+  limit: number;
+  over: boolean;
+}
+
+export interface ViewCarrying {
+  weightLb: number;
+  capacityLb: number;
+}
+
+export interface ViewCaster {
+  level: number;
+  ability: string;
+  saveDC: number;
+  spellAttack: number;
+  preparedCount: number;
+  preparedLimit: number;
+}
+
+export interface ViewClass {
+  classId: string;
+  name: string;
+  level: number;
+  record?: ViewRecord;
+  subclass?: ViewNamed;
+}
+
+export interface ViewCoin {
+  amount: number;
+}
+
+export interface ViewCommand {
+  operation: PlayOperation;
+  rest?: RestKind;
+  key?: string;
+  enabled?: boolean;
+  classId?: string;
+  ref?: string;
+  slot?: string;
+  itemId?: string;
+  needs?: Array<string>;
+  way?: ViewWay;
+  spends?: string;
+  available: boolean;
+  reason?: string;
+}
+
+export interface ViewConcentration {
+  ref: string;
+  saveAbility?: string;
+  saveBonus?: number;
+  saveDC?: number;
+}
+
+export interface ViewCondition {
+  level: number;
+  maximumLevel: number;
+  active: boolean;
+  granted: boolean;
+  summary: string;
+}
+
+export interface ViewConditionOption {
+  id: string;
+  name: string;
+  nameKey?: string;
+  summary: string;
+  maximumLevel: number;
+  canAdd: boolean;
+  record?: ViewRecord;
+}
+
+export interface ViewDefences {
+  resistances: Array<string>;
+  damageImmunities: Array<string>;
+  conditionImmunities: Array<string>;
+}
+
+export interface ViewEntry {
+  id: string;
+  kind: ViewKind;
+  name: string;
+  nameKey?: string;
+  record?: ViewRecord;
+  links?: Array<string>;
+  marks?: Array<ViewMark>;
+  commands?: Array<ViewCommand>;
+  ability?: ViewAbility;
+  skill?: ViewSkill;
+  sense?: ViewSense;
+  attack?: ViewAttack;
+  use?: ViewUse;
+  slot?: ViewSlot;
+  hitDice?: ViewHitDice;
+  switch?: ViewSwitch;
+  concentration?: ViewConcentration;
+  condition?: ViewCondition;
+  caster?: ViewCaster;
+  spell?: ViewSpell;
+  item?: ViewItem;
+  feature?: ViewFeature;
+  feat?: ViewFeat;
+  coin?: ViewCoin;
+}
+
+export interface ViewFeat {
+  count: number;
+}
+
+export interface ViewFeature {
+  source: ViewSource;
+  category?: string;
+  count?: number;
+}
+
+export interface ViewGear {
+  carrying?: ViewCarrying;
+  attunement?: ViewAttunement;
+}
+
+export interface ViewHitDice {
+  die: string;
+  maximum: number;
+  left: number;
+  spent: number;
+}
+
+export interface ViewIdentity {
+  species?: ViewNamed;
+  background?: ViewNamed;
+  size?: string;
+  classes: Array<ViewClass>;
+  languages: Array<string>;
+}
+
+export interface ViewItem {
+  quantity: number;
+  location: string;
+  hand?: Hand;
+  containerId?: string;
+  container?: string;
+  bodyPlacement?: string;
+  attuned: boolean;
+  quickUse: boolean;
+  notes?: string;
+  eachLb?: number;
+  totalLb?: number;
+}
+
+export type ViewKind = "ability" | "attack" | "caster" | "coin" | "concentration" | "condition" | "feat" | "feature" | "hitDice" | "item" | "sense" | "skill" | "slot" | "spell" | "switch" | "use";
+
+export interface ViewMark {
+  value: string;
+  tone: EffectTone;
+  causes: Array<EffectCause>;
+}
+
+export interface ViewNamed {
+  id: string;
+  name: string;
+  record?: ViewRecord;
+}
+
+export interface ViewRange {
+  normal: number;
+  long: number;
+  thrown: boolean;
+}
+
+export interface ViewRecord {
+  kind: string;
+  id: string;
+  hash?: string;
+}
+
+export type ViewRoll = "advantage" | "disadvantage";
+
+export interface ViewSense {
+  range: number;
+}
+
+export interface ViewSkill {
+  ability: string;
+  bonus: number;
+  training: ProficiencyLevel;
+  roll?: ViewRoll;
+}
+
+export interface ViewSlot {
+  level: number;
+  maximum: number;
+  left: number;
+  pact: boolean;
+}
+
+export interface ViewSource {
+  type: string;
+  id?: string;
+  name?: string;
+  level?: number;
+}
+
+export interface ViewSpell {
+  level: number;
+  school?: string;
+  castingTime?: string;
+  range?: string;
+  duration?: string;
+  components: Array<string>;
+  material?: string;
+  concentration: boolean;
+  ritual: boolean;
+}
+
+export interface ViewSwitch {
+  active: boolean;
+  source: ViewSource;
+}
+
+export interface ViewTraining {
+  armor: Array<string>;
+  weapons: Array<string>;
+  tools: Array<string>;
+}
+
+export interface ViewUse {
+  resource: string;
+  maximum: number;
+  left: number;
+  spent: number;
+  recharge: Array<Recharge>;
+  source: ViewSource;
+}
+
+export interface ViewVitals {
+  hitPoints: number;
+  maxHitPoints: number;
+  temporaryHitPoints: number;
+  armorClass: number;
+  speed: number;
+  initiative: number;
+  initiativeRoll?: ViewRoll;
+  proficiencyBonus: number;
+  passivePerception: number;
+  inspiration: boolean;
+  d20Adjustment?: number;
+  marks?: Array<ViewMark>;
+}
+
+export type ViewWay = "atWill" | "free" | "noSlot" | "ritual" | "slot";
 
 export interface WeaponMastery {
   slots: number;

@@ -57,6 +57,14 @@ func (c *Coordinator) HandleRPC(ctx context.Context, rpc workerrpc.Request) (any
 	if request.Change != nil && request.Operation != "play" {
 		return nil, failure(workerrpc.KindInvalidRequest, "Play commands require a play operation.")
 	}
+	result, err := c.handle(ctx, rpc, request)
+	if response, answered := result.(Response); answered && err == nil && request.View {
+		return playAnswer(response), nil
+	}
+	return result, err
+}
+
+func (c *Coordinator) handle(ctx context.Context, rpc workerrpc.Request, request Request) (any, error) {
 	response := Response{ContractVersion: "character-response.v3", Status: "ready", Key: request.Key, ActorID: rpc.Meta.Actor.ID, Role: rpc.Meta.Actor.Role}
 	method := strings.TrimPrefix(rpc.Method, "service/"+Contract+"/")
 	switch method {

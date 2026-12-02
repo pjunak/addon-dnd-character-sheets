@@ -210,8 +210,10 @@ keyboard behavior. Ability cards stack their score and skill list when the
 available width would squeeze enlarged skill names into narrow columns.
 
 The host owns the core profile, portrait and relationships. The native worker
-provides `dnd5e.character` 4.0.0, which the add-on's own UI reaches through the
-host's `services.own`; no other add-on consumes it. The worker is the only
+provides `dnd5e.character` 4.1.0, which the add-on's own UI reaches through the
+host's `services.own`; no other add-on consumes it. Other clients, such as the
+Android companion, reach it through the host and can ask for the
+[play view](docs/RULES_EDGE_CASES.md#play-view) instead of the saved state. The worker is the only
 writer of the `dnd-sheets` schema-5 extension. Its `workerOnly` declaration preserves authorization without
 retaining character snapshots. A package that adds optional fields changes the
 stored schema hash and goes through the host's
@@ -280,7 +282,7 @@ Use `npm run check:workflows` and `npm run check:vulnerabilities` to run the
 matching workflow and reachable Go vulnerability checks locally.
 
 Inspect the resulting ZIP with the host's inspector:
-`go tool -modfile=go.tools.mod codex-addon-inspect dist/dnd-sheets-6.5.0.zip`.
+`go tool -modfile=go.tools.mod codex-addon-inspect dist/dnd-sheets-6.6.0.zip`.
 The package command rebuilds web assets and native workers from source, including
 when neither output directory exists. `web/`, `worker/` and `dist/` are ignored
 build artifacts; public schemas and generated TypeScript models remain versioned.

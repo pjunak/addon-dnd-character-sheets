@@ -99,6 +99,47 @@ roll marks. The three tones are the add-on's `--dse-tone-*` properties, which
 name the host's `--color-success`, `--color-danger` and `--color-mystery`.
 See the [Engine contract](../../addon-dnd-engine/contract/README.md#temporary-effects).
 
+## Play view
+
+A request with `view: true` gets the play answer: `view` (`character-view.v1`)
+and `inputs`, the authored inputs, instead of `state` and `evaluation`. Every
+method answers it; without the flag an answer is unchanged. A character
+without a sheet answers neither.
+
+The view is what a sheet shows in play and what it accepts now, worked out once
+by the worker (`internal/character/view.go`) so that no client derives it:
+
+- `entries` are the rows, kind by kind in the order of `viewKinds`. An entry
+  has a stable `id` (its kind and the sheet's own key: `item:sword`,
+  `use:channel-divinity`, `attack:item:sword`), its name, and exactly one
+  detail block in the property named like its kind.
+- `links` are the IDs of the entries a row belongs with: a limited use or a
+  switch and its feature, a switch and the use it spends, an attack and its
+  item, a spell and its free casts. A use finds its feature by the source that
+  names it, or by the same name from the same class, subclass, species or feat.
+- `record` is the row's rules record with the content hash from the sheet's
+  evidence. The view carries no rules text and no explanations; a client
+  fetches a record through `dnd5e.rules-engine` `get-record` and keeps it by
+  that hash.
+- `marks` are the Engine's temporary effects on the row's values, named by the
+  block's property (`toHit`, `save`); the sheet's own are in `vitals.marks`.
+- `commands` are the play commands a row or the sheet accepts, with the
+  command's fields filled in. `needs` names the fields the caller adds
+  (`amount`, `result`, `rollId`), `spends` the entry a use is taken from and
+  `way` how a cast spends. A spell lists every way to cast it once: a free
+  use, at will, without a slot, each slot by level and as a ritual; a grant's
+  slot that a class already offers is left out. A command that cannot run now
+  stays listed with `available: false`.
+
+`playable` is false when the view shows the saved sheet without the current
+rules: after changed rules that are not adopted, without compatible rules, for
+a change the rules refused, and in a receipt that only confirms a repeated
+save. It then lists no castable spells, condition options, commands or marks;
+a client that needs them loads again.
+
+Conditions, Inspiration, resource uses, coins and inventory are not commands
+yet; they are saved through `inputs` as before (see the host's ADR-0009).
+
 ## Inspiration
 
 `inputs.play.inspiration` is an optional boolean. Absent means unavailable
@@ -242,7 +283,7 @@ state do not gain default fields.
 
 ## Automatic saving
 
-`dnd5e.character` 4.0.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
+`dnd5e.character` 4.1.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
 using `character.v3` / `character-response.v3`. There is no history, revision
 lookup, comparison or restoration. Transfers contain the current character
 only; there is no browser draft or frozen-import store.
