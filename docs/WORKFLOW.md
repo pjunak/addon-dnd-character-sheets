@@ -119,7 +119,11 @@ identity, saved projections and evidence remain explicit. DM grants require the
 current DM's authority, and amendments/revocations replace/remove the current
 grant instead of accumulating superseded entries.
 
-Autosave coalesces input and serializes writes. Disjoint concurrent fields can
+Autosave coalesces input and serializes writes. An edit of a condition,
+Inspiration, a spent use, coins or an item count is saved as play commands,
+which the worker makes on the character as it is now, so a change someone else
+saved meanwhile is kept and coins or uses both sides changed add up. Any other
+edit saves the inputs as a document. Disjoint concurrent fields can
 merge; overlapping edits stay pending with a visible conflict. Rejected values
 stay editable with their save blockers. Save feedback and retry actions remain
 inside the active inventory/picker dialog when one is open, so the modal never
@@ -138,9 +142,11 @@ When the rules refuse an action, nothing is saved and editing continues: the
 action's button is outlined in red with an **Against the rules** note whose
 reason shows on hover or keyboard focus, and the save status repeats the reason.
 A save blocked by the rules marks the affected sheet sections the same way.
-When another editor has already changed the character, the sheet reloads the
-saved character; repeat the action if it is still needed. Commands do not merge
-automatically.
+A play action is made on the character as it is now, whoever changed it since
+the page read it. Only an action sent again after a lost reply names the
+revision it was made on; when another editor has changed the character since,
+the sheet reloads the saved character and the action can be repeated if it is
+still needed.
 A retry receipt can confirm the saved action without returning an evaluation.
 In that case, **Saved** confirms persistence while a separate read restores
 current play guidance; mechanical controls stay disabled until it arrives.

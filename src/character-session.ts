@@ -1,11 +1,14 @@
 import type { Difference, Inputs, Response, Result, State } from "./character-model.js";
 import type { BuilderNavigation } from "./character-builder-nav.js";
 import {
+  applyPlayCommand,
   blank,
   mergeCharacter,
   newId,
   object,
+  playCommands,
   reconcileCharacter,
+  sameCharacter,
   type CharacterRequest,
 } from "./character-client.js";
 import { previewProblems } from "./character-comparison.js";
@@ -144,10 +147,24 @@ function savedCharacter(response: Response): SavedCharacter {
 }
 
 /**
+ * A play command as it is sent. First it names no revision, so the worker
+ * makes it on the character as it is now. Sent again after a lost answer it
+ * names the revision it was made on, so the worker makes it only if nothing
+ * else was saved since and it is never made twice.
+ */
+function commandOnWire(request: CharacterRequest, again: boolean): CharacterRequest {
+  const { expectedRevision, inputs: _page, ...command } = request;
+  return again && expectedRevision !== undefined ? { ...command, expectedRevision } : command;
+}
+
+/**
  * The save session of a character element. It reads the saved character,
  * saves edits automatically, sends commands, and keeps every request whose
- * outcome is not confirmed until the user resolves it. The worker is the only
- * writer; conflict merging belongs to `character-client.ts`.
+ * outcome is not confirmed until the user resolves it. An edit that play
+ * commands can express (a condition, Inspiration, a spent use, coins, an item
+ * count) is saved as those commands; any other edit saves the inputs as a
+ * document. The worker is the only writer; conflict merging belongs to
+ * `character-client.ts`.
  */
 export class CharacterSession {
   readonly #call: CharacterCall;
@@ -452,14 +469,34 @@ export class CharacterSession {
       while (s.dirty && !s.blocked && this.#connected && epoch === this.#epoch) {
         // Keep the exact request until a response establishes its outcome, even
         // when newer input arrives while an earlier reply is lost.
-        const attempt = (s.attempt ??= {
-          request: { ...this.request("build"), inputs: structuredClone(s.input) },
-          base: structuredClone(s.base),
-          version: s.changeVersion,
-        });
+        if (!s.attempt) {
+          // Commands need a saved sheet under adopted rules; until then the document is saved.
+          const commands =
+            s.saved?.state && !s.saved.rulesChanged ? playCommands(s.base, s.input) : undefined;
+          if (commands?.length === 0) {
+            // Nothing an editor authored differs from the saved character.
+            s.dirty = false;
+            s.message = "Saved";
+            this.#view.status();
+            break;
+          }
+          s.attempt = {
+            request: {
+              ...this.request(commands ? "play" : "build"),
+              ...(commands ? { change: commands[0]! } : {}),
+              inputs: structuredClone(s.input),
+            },
+            base: structuredClone(s.base),
+            version: s.changeVersion,
+          };
+        }
+        const attempt = s.attempt;
         const { version, base, request } = attempt;
+        const change = request.change;
+        const again = attempt.sent === true;
+        attempt.sent = true;
         this.#view.publish();
-        const response = await this.#send("save", request);
+        const response = await this.#send("save", change ? commandOnWire(request, again) : request);
         s.attempt = undefined;
         if (response.status === "conflict" && response.state) {
           const merged = mergeCharacter(base, s.input, response.state.inputs);
@@ -498,6 +535,40 @@ export class CharacterSession {
           }));
           this.#view.render();
           break;
+        }
+        if (change) {
+          // The answer is the character as it is now, with the command made
+          // and whatever others saved meanwhile. Edits the command did not
+          // carry stay on the page and are saved next.
+          const made = structuredClone(base);
+          applyPlayCommand(made, change);
+          const merged = mergeCharacter(made, s.input, response.state.inputs);
+          this.#report(response);
+          if (!merged) {
+            s.blocked = true;
+            s.message =
+              "This character was edited elsewhere. Your pending input remains on this page. Reload the character before continuing.";
+            this.#view.status();
+            break;
+          }
+          s.baseRevision = response.revision;
+          s.base = structuredClone(response.state.inputs);
+          s.evaluation = response.evaluation;
+          const settled = sameCharacter(merged, s.base);
+          // A field being typed in keeps its object unless the answer changed what the page shows.
+          if (sameCharacter(merged, s.input) && this.#view.typing()) {
+            s.input.play.asOf = response.state.inputs.play.asOf;
+          } else {
+            s.input = settled ? structuredClone(response.state.inputs) : merged;
+            this.#view.render();
+          }
+          if (settled) {
+            s.dirty = false;
+            s.withdrawn = response.withdrawn ?? [];
+            s.message = "Saved";
+            this.#view.status();
+          }
+          continue;
         }
         this.#report(response);
         s.baseRevision = response.revision;
@@ -649,7 +720,14 @@ export class CharacterSession {
     s.message = "Saving…";
     await this.guard(async () => {
       try {
-        const response = await this.#send(attempt.method, attempt.request);
+        const again = attempt.sent === true;
+        attempt.sent = true;
+        const response = await this.#send(
+          attempt.method,
+          attempt.request.operation === "play"
+            ? commandOnWire(attempt.request, again)
+            : attempt.request,
+        );
         if (response.status === "ready" && response.state) {
           s.command = undefined;
           this.#accept(response);

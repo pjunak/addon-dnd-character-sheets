@@ -7,13 +7,23 @@ export interface CommandAttempt {
   method: "save" | "commit";
   request: Omit<Request, "contractVersion">;
   retry: boolean;
+  /** The request left the page, so its outcome is unknown until it is answered. */
+  sent?: boolean;
   /** The control that asked for the action, so a refusal can be shown beside it. */
   focusKey?: string;
 }
+/**
+ * An automatic save: the page's inputs as a document, or one play command
+ * (`request.change`) that makes part of their difference from `base`. With a
+ * command, `request.inputs` are the page's inputs when it was made and are
+ * not sent.
+ */
 export interface SaveAttempt {
   request: Omit<Request, "contractVersion"> & { inputs: Inputs };
   base: Inputs;
   version: number;
+  /** The request left the page, so its outcome is unknown until it is answered. */
+  sent?: boolean;
 }
 export interface CharacterPending {
   version: "character-pending.v1";

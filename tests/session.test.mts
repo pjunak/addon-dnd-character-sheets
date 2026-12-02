@@ -175,11 +175,11 @@ void test("a lost save reply is resent unchanged before newer edits are saved", 
   const { session, next, edit, open, saves } = sheet(t);
   await open(savedAnswer(blank(), 3));
   edit((input) => {
-    input.play.currency.gp = 5;
+    input.build.baseScores.STR = 5;
   });
   const lost = await next("save");
   assert.equal(lost.request.expectedRevision, 3);
-  assert.equal(lost.request.inputs?.play.currency.gp, 5);
+  assert.equal(lost.request.inputs?.build.baseScores.STR, 5);
   await lost.fail(new Error("The network connection was lost."));
   assert.equal(session.state.blocked, true);
   assert.equal(session.state.dirty, true);
@@ -190,7 +190,7 @@ void test("a lost save reply is resent unchanged before newer edits are saved", 
   assert.deepEqual((kept.pending as CharacterPending).attempt?.request, lost.request);
 
   edit((input) => {
-    input.play.currency.gp = 7;
+    input.build.baseScores.STR = 7;
   });
   const retried = await next("save");
   assert.deepEqual(retried.request, lost.request);
@@ -200,7 +200,7 @@ void test("a lost save reply is resent unchanged before newer edits are saved", 
       revision: 4,
       state: saved(
         edited((input) => {
-          input.play.currency.gp = 5;
+          input.build.baseScores.STR = 5;
         }),
         lost.request.operationId,
       ),
@@ -209,11 +209,11 @@ void test("a lost save reply is resent unchanged before newer edits are saved", 
   const newer = await next("save");
   assert.notEqual(newer.request.operationId, lost.request.operationId);
   assert.equal(newer.request.expectedRevision, 4);
-  assert.equal(newer.request.inputs?.play.currency.gp, 7);
+  assert.equal(newer.request.inputs?.build.baseScores.STR, 7);
   await newer.answer(
     savedAnswer(
       edited((input) => {
-        input.play.currency.gp = 7;
+        input.build.baseScores.STR = 7;
       }),
       5,
     ),
@@ -248,10 +248,10 @@ void test("disjoint edits from another session merge and save at its revision", 
   const { session, next, edit, open } = sheet(t);
   await open(savedAnswer(blank(), 3));
   edit((input) => {
-    input.play.currency.gp = 5;
+    input.build.baseScores.STR = 5;
   });
   const remote = edited((input) => {
-    input.play.currency.sp = 9;
+    input.build.baseScores.DEX = 9;
   });
   await (
     await next("save")
@@ -265,11 +265,11 @@ void test("disjoint edits from another session merge and save at its revision", 
   );
   const rebased = await next("save");
   assert.equal(rebased.request.expectedRevision, 4);
-  assert.deepEqual(rebased.request.inputs?.play.currency, { gp: 5, sp: 9 });
+  assert.deepEqual(rebased.request.inputs?.build.baseScores, { STR: 5, DEX: 9 });
   await rebased.answer(savedAnswer(required(rebased.request.inputs), 5));
   assert.equal(session.state.dirty, false);
   assert.equal(session.state.message, "Saved");
-  assert.deepEqual(session.state.input.play.currency, { gp: 5, sp: 9 });
+  assert.deepEqual(session.state.input.build.baseScores, { STR: 5, DEX: 9 });
 });
 
 void test("overlapping edits from another session stay on the page until reloaded", async (t) => {
@@ -277,7 +277,7 @@ void test("overlapping edits from another session stay on the page until reloade
   await open(savedAnswer(blank(), 3));
   const loaded = session.state.saved;
   edit((input) => {
-    input.play.currency.gp = 5;
+    input.build.baseScores.STR = 5;
   });
   await (
     await next("save")
@@ -288,7 +288,7 @@ void test("overlapping edits from another session stay on the page until reloade
       revision: 4,
       state: saved(
         edited((input) => {
-          input.play.currency.gp = 6;
+          input.build.baseScores.STR = 6;
         }),
       ),
     }),
@@ -300,7 +300,7 @@ void test("overlapping edits from another session stay on the page until reloade
     session.state.message,
     "This character was edited elsewhere. Your pending input remains on this page. Reload the character before continuing.",
   );
-  assert.equal(session.state.input.play.currency.gp, 5);
+  assert.equal(session.state.input.build.baseScores.STR, 5);
   assert.equal(session.state.saved, loaded);
 });
 
@@ -317,7 +317,7 @@ void test("a sheet removed elsewhere is not shown from an earlier answer", async
 
   await open(savedAnswer(blank(), 9));
   edit((input) => {
-    input.play.currency.gp = 5;
+    input.build.baseScores.STR = 5;
   });
   await (
     await next("save")
@@ -330,7 +330,7 @@ void test("a sheet removed elsewhere is not shown from an earlier answer", async
   );
   assert.equal(session.state.blocked, true);
   assert.equal(session.state.saved?.state, undefined);
-  assert.equal(session.state.input.play.currency.gp, 5);
+  assert.equal(session.state.input.build.baseScores.STR, 5);
 });
 
 void test("a save the rules refuse keeps the edits and names what blocks it", async (t) => {
@@ -441,7 +441,7 @@ void test("changed rules hold edits and DM grant changes until adoption saves th
       policy,
     });
   edit((input) => {
-    input.play.currency.gp = 2;
+    input.build.baseScores.STR = 2;
   });
   await (await next("save")).answer(rulesChanged(session.state.input));
   assert.equal(session.state.blocked, true);
@@ -470,7 +470,7 @@ void test("changed rules hold edits and DM grant changes until adoption saves th
   assert.equal(adoption.request.adoptRules, true);
   assert.equal(adoption.request.expectedRevision, 3);
   assert.deepEqual(adoption.request.inputs?.grants, []);
-  assert.equal(adoption.request.inputs?.play.currency.gp, 2);
+  assert.equal(adoption.request.inputs?.build.baseScores.STR, 2);
   const withdrawn = [{ path: "/inputs/build/choices/feat", before: "alert", after: null }];
   await adoption.answer(
     savedAnswer(required(adoption.request.inputs), 4, { ...dm, message: "Saved", withdrawn }),
@@ -644,7 +644,7 @@ void test("answers that arrive after the view changed are ignored", async (t) =>
   const { session, events, next, edit, open } = sheet(t);
   await open(savedAnswer(blank(), 3));
   edit((input) => {
-    input.play.currency.gp = 5;
+    input.build.baseScores.STR = 5;
   });
   const save = await next("save");
   session.reset();
@@ -663,7 +663,7 @@ void test("a view's reads stop when it ends, but its saves never do", async (t) 
   const read = await next("load");
   assert.equal(read.signal, view.signal);
   edit((input) => {
-    input.play.currency.gp = 5;
+    input.build.baseScores.STR = 5;
   });
   const save = await next("save");
   assert.equal(save.signal, undefined);
@@ -697,7 +697,7 @@ void test("pending edits handed over by the host return with their unanswered sa
   const first = sheet(t);
   await first.open(savedAnswer(blank(), 3));
   first.edit((input) => {
-    input.play.currency.gp = 5;
+    input.build.baseScores.STR = 5;
   });
   const lost = await first.next("save");
   await lost.fail(new Error("The network connection was lost."));
@@ -721,7 +721,7 @@ void test("pending edits handed over by the host return with their unanswered sa
   await reading;
   assert.equal(tab, "builder");
   assert.equal(second.session.state.blocked, true);
-  assert.equal(second.session.state.input.play.currency.gp, 5);
+  assert.equal(second.session.state.input.build.baseScores.STR, 5);
   assert.equal(
     second.session.state.message,
     "The character reconnected. Your pending changes are still on this page. Review them before retrying.",

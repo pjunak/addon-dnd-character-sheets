@@ -359,7 +359,14 @@ raising the maximum never heals. Other authored play state is preserved unless e
 changed. Amending/revoking a DM grant replaces or removes its current entry,
 without retaining superseded grants.
 
-The browser serializes and coalesces pending edits. Independent concurrent fields
+The browser serializes and coalesces pending edits. When the page's inputs
+differ from the saved ones only in what [play commands](#play-commands)
+express (conditions, Inspiration, spent uses, coins, item counts) and a sheet
+is saved under adopted rules, the session saves the difference as those
+commands, one at a time (`playCommands` in `src/character-client.ts`): counts
+go as amounts, each answer is the character as it is now, and edits a command
+did not carry stay on the page and follow. Any other difference saves the
+inputs as a document. Independent concurrent fields
 can rebase automatically; overlapping fields/arrays remain pending with a visible
 conflict. Rejected autosaves keep the input, show the Engine's save blockers and
 retain the active text field/caret. A newer correction continues automatically
@@ -367,7 +374,8 @@ when an older rejected request finishes. Accepted choice withdrawals are merged
 with later edits so withdrawn selections cannot silently return.
 
 An uncertain autosave retains its exact operation ID, expected revision and
-inputs for Retry. Newer edits wait for that request's acknowledgment before a
+inputs for Retry; a command is then sent with that revision, which it did not
+name the first time. Newer edits wait for that request's acknowledgment before a
 new save is sent. The worker recognizes its last accepted operation; if another
 editor has since written, ordinary revision/conflict handling applies instead.
 An acknowledgment without evaluation triggers a read to refresh guidance.

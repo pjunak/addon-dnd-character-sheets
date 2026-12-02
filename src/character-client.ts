@@ -2,6 +2,7 @@ import type { AddonContext, ServiceHandle } from "./sdk.js";
 import {
   maxRequestBytes,
   type Inputs,
+  type PlayCommand,
   type Request,
   type Response,
   type State,
@@ -251,6 +252,109 @@ export function mergeCharacter(base: Inputs, local: Inputs, remote: Inputs): Inp
   };
   const result = merge(base, local, remote) as Inputs;
   return conflict ? undefined : result;
+}
+
+const coins = ["pp", "gp", "ep", "sp", "cp"];
+const whole = (value: unknown): value is number => Number.isSafeInteger(value);
+
+/**
+ * The play commands that make `local` from `base`: conditions, Inspiration,
+ * spent uses, coins and item counts. Counts become amounts, so a command still
+ * means the same when someone else changed the character meanwhile. The
+ * answer is undefined when the difference holds anything else, which needs a
+ * document save, and empty when nothing an editor authored differs.
+ */
+export function playCommands(base: Inputs, local: Inputs): PlayCommand[] | undefined {
+  // Everything commands cannot express must be the same on both sides.
+  const rest = (inputs: Inputs): unknown => ({
+    ...inputs,
+    play: {
+      ...inputs.play,
+      asOf: "",
+      conditions: undefined,
+      inspiration: undefined,
+      resourceUses: undefined,
+      currency: undefined,
+      inventory: inputs.play.inventory.map((item) => ({ ...item, quantity: 0 })),
+    },
+  });
+  if (!sameValue(rest(base), rest(local))) return undefined;
+  const commands: PlayCommand[] = [];
+  const before = base.play.conditions ?? [],
+    after = local.play.conditions ?? [];
+  for (const condition of after) {
+    // A level being typed is not one yet; the document save reports it.
+    if (!whole(condition.level) || condition.level < 1) return undefined;
+    if (before.find((value) => value.id === condition.id)?.level !== condition.level)
+      commands.push({ operation: "set-condition", key: condition.id, level: condition.level });
+  }
+  for (const condition of before)
+    if (!after.some((value) => value.id === condition.id))
+      commands.push({ operation: "set-condition", key: condition.id, level: 0 });
+  if ((local.play.inspiration === true) !== (base.play.inspiration === true))
+    commands.push({ operation: "set-inspiration", enabled: local.play.inspiration === true });
+  const amounts = (
+    was: Record<string, number>,
+    now: Record<string, number>,
+    add: (key: string, amount: number) => void,
+  ): boolean => {
+    for (const key of new Set([...Object.keys(was), ...Object.keys(now)])) {
+      const amount = (now[key] ?? 0) - (was[key] ?? 0);
+      if (!whole(amount) || (now[key] ?? 0) < 0) return false;
+      if (amount !== 0) add(key, amount);
+    }
+    return true;
+  };
+  if (
+    !amounts(base.play.resourceUses, local.play.resourceUses, (key, amount) =>
+      commands.push({ operation: "spend-resource", key, amount }),
+    ) ||
+    !Object.keys(local.play.currency).every((coin) => coins.includes(coin)) ||
+    !amounts(base.play.currency, local.play.currency, (coin, amount) =>
+      commands.push({ operation: "change-coins", coin, amount }),
+    )
+  )
+    return undefined;
+  for (const [index, item] of local.play.inventory.entries()) {
+    const amount = item.quantity - base.play.inventory[index]!.quantity;
+    if (!whole(amount) || item.quantity < 0) return undefined;
+    if (amount !== 0) commands.push({ operation: "change-item-quantity", itemId: item.id, amount });
+  }
+  return commands;
+}
+
+/**
+ * Makes one of the worker's own play commands on `inputs`, as the worker does.
+ * The rules engine's commands are the rules' to make and change nothing here.
+ */
+export function applyPlayCommand(inputs: Inputs, command: PlayCommand): void {
+  const play = inputs.play;
+  if (command.operation === "set-condition") {
+    const others = (play.conditions ?? []).filter((value) => value.id !== command.key),
+      at = (play.conditions ?? []).findIndex((value) => value.id === command.key);
+    if (command.level > 0)
+      others.splice(at < 0 ? others.length : at, 0, { id: command.key, level: command.level });
+    play.conditions = others;
+  } else if (command.operation === "set-inspiration") play.inspiration = command.enabled;
+  else if (command.operation === "spend-resource")
+    play.resourceUses[command.key] = Math.max(
+      0,
+      (play.resourceUses[command.key] ?? 0) + command.amount,
+    );
+  else if (command.operation === "change-coins")
+    play.currency[command.coin] = (play.currency[command.coin] ?? 0) + command.amount;
+  else if (command.operation === "change-item-quantity") {
+    const item = play.inventory.find((value) => value.id === command.itemId);
+    if (item) item.quantity += command.amount;
+  }
+}
+
+/** Whether two inputs hold the same authored values; the evaluation time is not one. */
+export function sameCharacter(left: Inputs, right: Inputs): boolean {
+  return sameValue(
+    { ...left, play: { ...left.play, asOf: "" } },
+    { ...right, play: { ...right.play, asOf: "" } },
+  );
 }
 
 // Apply accepted choice withdrawals without resurrecting them when another
