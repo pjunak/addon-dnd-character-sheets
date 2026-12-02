@@ -12,7 +12,7 @@ func TestPlacementResponsePreservationAndExactDepletion(t *testing.T) {
 		t.Run(scenario, func(t *testing.T) {
 			after := before
 			after.Inventory = append([]model.Item{}, before.Inventory...)
-			change := playCommand(map[string]any{"operation": "consume-item", "itemId": "one"})
+			change := rulesCommand(map[string]any{"operation": "consume-item", "itemId": "one"})
 			if scenario == "replace" {
 				after.Inventory[0].BodyPlacement = "legs"
 			} else if scenario == "new" {
@@ -26,7 +26,7 @@ func TestPlacementResponsePreservationAndExactDepletion(t *testing.T) {
 			case "drop":
 				change = nil
 			case "wrong-command":
-				change = playCommand(map[string]any{"operation": "rest", "rest": "short"})
+				change = rulesCommand(map[string]any{"operation": "rest", "rest": "short"})
 			case "wrong-item":
 				change.ItemID = "two"
 			case "extra-field":

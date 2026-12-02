@@ -623,6 +623,8 @@ export interface NamedValue {
   value: number;
 }
 
+export type Operation = "cast-granted-spell" | "cast-ritual" | "cast-spell" | "change-coins" | "change-item-quantity" | "consume-item" | "copy-spell" | "damage" | "end-concentration" | "heal" | "keep-concentration" | "replace-class-choice" | "rest" | "select-casting-ability" | "select-grant-spell" | "select-spell" | "set-condition" | "set-grip" | "set-hand" | "set-hp" | "set-inspiration" | "set-temporary-hp" | "spend-hit-die" | "spend-resource" | "swap-spell" | "toggle-feature";
+
 export interface Option {
   id: string;
   label: string;
@@ -721,6 +723,8 @@ export type PlayCommand =
   | { operation: "cast-granted-spell"; key: string; slot: string; }
   | { operation: "cast-ritual"; classId: string; ref: string; }
   | { operation: "cast-spell"; classId: string; ref: string; slot: string; }
+  | { operation: "change-coins"; coin: string; amount: number; }
+  | { operation: "change-item-quantity"; itemId: string; amount: number; }
   | { operation: "consume-item"; itemId: string; }
   | { operation: "copy-spell"; classId: string; ref: string; scrollId: string; acquisitionId: string; }
   | { operation: "damage"; amount: number; }
@@ -732,15 +736,16 @@ export type PlayCommand =
   | { operation: "select-casting-ability"; key: string; ability: string; }
   | { operation: "select-grant-spell"; key: string; ref: string; selected: boolean; }
   | { operation: "select-spell"; classId: string; ref: string; selection: SpellList; selected: boolean; }
+  | { operation: "set-condition"; key: string; level: number; }
   | { operation: "set-grip"; grip: Grip; }
   | { operation: "set-hand"; hand: Hand; itemId: string; }
   | { operation: "set-hp"; amount: number; }
+  | { operation: "set-inspiration"; enabled: boolean; }
   | { operation: "set-temporary-hp"; amount: number; }
   | { operation: "spend-hit-die"; key: string; result: number; rollId: string; }
+  | { operation: "spend-resource"; key: string; amount: number; }
   | { operation: "swap-spell"; classId: string; out: string; ref: string; }
   | { operation: "toggle-feature"; key: string; enabled: boolean; };
-
-export type PlayOperation = "cast-granted-spell" | "cast-ritual" | "cast-spell" | "consume-item" | "copy-spell" | "damage" | "end-concentration" | "heal" | "keep-concentration" | "replace-class-choice" | "rest" | "select-casting-ability" | "select-grant-spell" | "select-spell" | "set-grip" | "set-hand" | "set-hp" | "set-temporary-hp" | "spend-hit-die" | "swap-spell" | "toggle-feature";
 
 export interface PlayRoll {
   origin?: string;
@@ -1357,7 +1362,7 @@ export interface ViewCoin {
 }
 
 export interface ViewCommand {
-  operation: PlayOperation;
+  operation: Operation;
   rest?: RestKind;
   key?: string;
   enabled?: boolean;
@@ -1365,6 +1370,7 @@ export interface ViewCommand {
   ref?: string;
   slot?: string;
   itemId?: string;
+  coin?: string;
   needs?: Array<string>;
   way?: ViewWay;
   spends?: string;

@@ -58,10 +58,29 @@ func (c *Coordinator) HandleRPC(ctx context.Context, rpc workerrpc.Request) (any
 		return nil, failure(workerrpc.KindInvalidRequest, "Play commands require a play operation.")
 	}
 	result, err := c.handle(ctx, rpc, request)
+	// A command for the character as it is now that lost a race with another
+	// save is made again on what that save left.
+	for attempt := 0; attempt < 3 && onLatest(rpc, request) && conflicted(err); attempt++ {
+		result, err = c.handle(ctx, rpc, request)
+	}
 	if response, answered := result.(Response); answered && err == nil && request.View {
 		return playAnswer(response), nil
 	}
 	return result, err
+}
+
+// onLatest reports whether the request saves a play command on the character
+// as it is now: a command says what to change, so it need not name the
+// revision it was made on. One that names a revision is made only on that
+// revision, which is how a caller sends a command again when it does not know
+// whether the first one was saved.
+func onLatest(rpc workerrpc.Request, request Request) bool {
+	return request.Operation == "play" && request.ExpectedRevision == 0 && strings.TrimPrefix(rpc.Method, "service/"+Contract+"/") == "save"
+}
+
+func conflicted(err error) bool {
+	var rpcError *workerrpc.RPCError
+	return errors.As(err, &rpcError) && rpcError.Data != nil && rpcError.Data.Kind == workerrpc.KindConflict
 }
 
 func (c *Coordinator) handle(ctx context.Context, rpc workerrpc.Request, request Request) (any, error) {
@@ -89,12 +108,18 @@ func (c *Coordinator) handle(ctx context.Context, rpc workerrpc.Request, request
 		return response, nil
 	}
 	if method == "preview" || method == "evaluate" || method == "save" {
-		if request.ExpectedRevision != revision {
+		if request.ExpectedRevision != revision && !onLatest(rpc, request) {
 			response.Status = "conflict"
 			response.Message = "The character changed in another session. Reload before editing the same values."
 			return response, nil
 		}
 		input, err = c.propose(ctx, rpc.Meta, request, state, input)
+		var refused refusal
+		if errors.As(err, &refused) {
+			response.Status = "invalid"
+			response.say(refused.template, refused.args...)
+			return response, nil
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -103,7 +128,7 @@ func (c *Coordinator) handle(ctx context.Context, rpc workerrpc.Request, request
 	if method != "load" || input.Play.AsOf == "" {
 		input.Play.AsOf = c.now().UTC().Format(time.RFC3339)
 	}
-	evaluation, rules, err := c.evaluate(ctx, rpc.Meta, input, request.Change)
+	evaluation, rules, err := c.evaluate(ctx, rpc.Meta, input, request.Change.engine())
 	if err != nil {
 		var large tooLargeError
 		if errors.As(err, &large) {
@@ -233,6 +258,9 @@ func (c *Coordinator) handle(ctx context.Context, rpc workerrpc.Request, request
 	if !saveable(evaluation.Evaluation) {
 		response.Status = "invalid"
 		response.Message = "This change is outside the character rules."
+		if request.Change.own() {
+			response.blocked(state, evaluation.Evaluation, rules.EngineID)
+		}
 		return response, nil
 	}
 	if response.RulesChanged && !request.AdoptRules {
@@ -303,6 +331,11 @@ func (c *Coordinator) propose(ctx context.Context, meta *workerrpc.Meta, r Reque
 	case "play":
 		if r.Change == nil {
 			return input, failure(workerrpc.KindInvalidRequest, "Choose a play action.")
+		}
+		if r.Change.own() {
+			if err := r.Change.apply(&input); err != nil {
+				return input, err
+			}
 		}
 	case "grant", "amend-grant":
 		if meta.Actor.Role != "dm" || r.Grant == nil {

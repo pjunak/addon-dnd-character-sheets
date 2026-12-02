@@ -123,13 +123,43 @@ by the worker (`internal/character/view.go`) so that no client derives it:
   that hash.
 - `marks` are the Engine's temporary effects on the row's values, named by the
   block's property (`toHit`, `save`); the sheet's own are in `vitals.marks`.
-- `commands` are the play commands a row or the sheet accepts, with the
-  command's fields filled in. `needs` names the fields the caller adds
-  (`amount`, `result`, `rollId`), `spends` the entry a use is taken from and
+- `commands` are the [play commands](#play-commands) a row or the sheet
+  accepts, with the command's fields filled in. `needs` names the fields the
+  caller adds (`amount`, `level`, `result`, `rollId`), `spends` the entry a use is taken from and
   `way` how a cast spends. A spell lists every way to cast it once: a free
   use, at will, without a slot, each slot by level and as a ritual; a grant's
   slot that a class already offers is left out. A command that cannot run now
   stays listed with `available: false`.
+
+## Play commands
+
+A `save` with `operation: "play"` carries one command in `change`. Its
+`operation` selects exactly the fields it has (`internal/character/command.go`
+is the only list of the worker's own; the rest are the Engine's play
+commands, which the rules apply):
+
+| Command | Fields | What it does |
+| --- | --- | --- |
+| `set-condition` | `key`, `level` | Adds the condition or sets its level; level 0 removes it |
+| `set-inspiration` | `enabled` | Gives or spends Heroic Inspiration |
+| `spend-resource` | `key`, `amount` | Spends that many more uses of a limited use or slot; a negative amount gives uses back |
+| `change-coins` | `coin`, `amount` | Adds coins, or takes them with a negative amount |
+| `change-item-quantity` | `itemId`, `amount` | Adds to an item's count, or takes from it |
+
+Counts change by an amount and are never set, so a command means the same on
+a character someone else changed in the meantime. The worker makes its own
+commands on the saved inputs and has the rules check the result as they check
+any save; an unknown condition or more uses spent than there are refuses the
+command with the rules' reason (`status: "invalid"`), and nothing is saved.
+
+A command says what to change, so it need not name a revision: without
+`expectedRevision` it is made on the character as it is now, and one that
+loses a race with another save is made again on what that save left. A caller
+that does not know whether its command was saved (the answer was lost) sends
+it again with the same `operationId` and the revision it last saw. The worker
+answers a command it saved last with its receipt, and makes one that names a
+revision only on that revision, so a command is never made twice. Document
+saves (`build`, grants, import) always name their revision.
 
 `playable` is false when the view shows the saved sheet without the current
 rules: after changed rules that are not adopted, without compatible rules, for
@@ -285,12 +315,13 @@ state do not gain default fields.
 
 ## Automatic saving
 
-`dnd5e.character` 4.1.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
+`dnd5e.character` 4.2.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
 using `character.v3` / `character-response.v3`. There is no history, revision
 lookup, comparison or restoration. Transfers contain the current character
 only; there is no browser draft or frozen-import store.
 
-The worker checks the current revision, authenticates grants, evaluates mechanics
+The worker checks the current revision (a [play command](#play-commands) may
+leave it out), authenticates grants, evaluates mechanics
 and writes the latest inputs/projection through the host's ordinary transaction.
 The extension declares `workerOnly: true`.
 Optimistic revision numbers and the last operation ID protect concurrency and

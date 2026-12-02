@@ -98,7 +98,7 @@ func TestCharacterDataOverTheEngineLimitIsTooLarge(t *testing.T) {
 	// A play command adds its change to the saved inputs.
 	change := playCommand(map[string]any{"operation": "rest", "rest": "short"})
 	refused, err = invoke(t, c, meta, "save", Request{Operation: "play", OperationID: "rest-at-the-limit", Change: change, ExpectedRevision: saved.Revision})
-	tooLarge(refused, err, len(raw(payload(data.state.Inputs, change))))
+	tooLarge(refused, err, len(raw(payload(data.state.Inputs, change.engine()))))
 	if engine.calls != calls {
 		t.Fatal("an oversized payload reached the Engine")
 	}

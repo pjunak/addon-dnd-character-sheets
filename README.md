@@ -213,10 +213,11 @@ keyboard behavior. Ability cards stack their score and skill list when the
 available width would squeeze enlarged skill names into narrow columns.
 
 The host owns the core profile, portrait and relationships. The native worker
-provides `dnd5e.character` 4.1.0, which the add-on's own UI reaches through the
+provides `dnd5e.character` 4.2.0, which the add-on's own UI reaches through the
 host's `services.own`; no other add-on consumes it. Other clients, such as the
-Android companion, reach it through the host and can ask for the
-[play view](docs/RULES_EDGE_CASES.md#play-view) instead of the saved state. The worker is the only
+Android companion, reach it through the host, ask for the
+[play view](docs/RULES_EDGE_CASES.md#play-view) instead of the saved state and
+change the character with [play commands](docs/RULES_EDGE_CASES.md#play-commands). The worker is the only
 writer of the `dnd-sheets` schema-5 extension. Its `workerOnly` declaration preserves authorization without
 retaining character snapshots. A package that adds optional fields changes the
 stored schema hash and goes through the host's

@@ -5136,6 +5136,9 @@
         "classId": {
           "type": "string"
         },
+        "coin": {
+          "type": "string"
+        },
         "enabled": {
           "type": "boolean"
         },
@@ -5156,6 +5159,8 @@
             "cast-granted-spell",
             "cast-ritual",
             "cast-spell",
+            "change-coins",
+            "change-item-quantity",
             "consume-item",
             "copy-spell",
             "damage",
@@ -5167,11 +5172,14 @@
             "select-casting-ability",
             "select-grant-spell",
             "select-spell",
+            "set-condition",
             "set-grip",
             "set-hand",
             "set-hp",
+            "set-inspiration",
             "set-temporary-hp",
             "spend-hit-die",
+            "spend-resource",
             "swap-spell",
             "toggle-feature"
           ],

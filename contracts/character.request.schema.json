@@ -610,6 +610,46 @@
         {
           "additionalProperties": false,
           "properties": {
+            "amount": {
+              "type": "integer"
+            },
+            "coin": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "change-coins"
+            }
+          },
+          "required": [
+            "operation",
+            "coin",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "type": "integer"
+            },
+            "itemId": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "change-item-quantity"
+            }
+          },
+          "required": [
+            "operation",
+            "itemId",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "itemId": {
               "type": "string"
             },
@@ -839,6 +879,26 @@
         {
           "additionalProperties": false,
           "properties": {
+            "key": {
+              "type": "string"
+            },
+            "level": {
+              "type": "integer"
+            },
+            "operation": {
+              "const": "set-condition"
+            }
+          },
+          "required": [
+            "operation",
+            "key",
+            "level"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "grip": {
               "enum": [
                 "one",
@@ -899,6 +959,22 @@
         {
           "additionalProperties": false,
           "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "operation": {
+              "const": "set-inspiration"
+            }
+          },
+          "required": [
+            "operation",
+            "enabled"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "amount": {
               "type": "integer"
             },
@@ -933,6 +1009,26 @@
             "key",
             "result",
             "rollId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "type": "integer"
+            },
+            "key": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "spend-resource"
+            }
+          },
+          "required": [
+            "operation",
+            "key",
+            "amount"
           ],
           "type": "object"
         },

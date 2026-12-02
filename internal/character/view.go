@@ -165,12 +165,13 @@ func (ViewWay) EnumValues() []string {
 
 // ViewCommand is a play command an entry or the sheet accepts. Its fields are
 // the play command's own, already filled in; Needs names those the caller
-// supplies (an amount, a rolled result). Spends is the entry one use is taken
-// from. A command that cannot run now stays listed with Available false.
+// supplies (an amount, a rolled result, a condition's level). Spends is the
+// entry one use is taken from. A command that cannot run now stays listed
+// with Available false.
 type ViewCommand struct {
-	Operation model.PlayOperation `json:"operation"`
-	Rest      model.RestKind      `json:"rest,omitempty"`
-	Key       string              `json:"key,omitempty"`
+	Operation Operation      `json:"operation"`
+	Rest      model.RestKind `json:"rest,omitempty"`
+	Key       string         `json:"key,omitempty"`
 	// Enabled is what a feature switch would be set to.
 	Enabled *bool  `json:"enabled,omitempty"`
 	ClassID string `json:"classId,omitempty"`
@@ -178,6 +179,7 @@ type ViewCommand struct {
 	// Slot is the slot or use a cast spends; "" casts without one.
 	Slot      *string  `json:"slot,omitempty"`
 	ItemID    string   `json:"itemId,omitempty"`
+	Coin      string   `json:"coin,omitempty"`
 	Needs     []string `json:"needs,omitempty"`
 	Way       ViewWay  `json:"way,omitempty"`
 	Spends    string   `json:"spends,omitempty"`
@@ -429,6 +431,16 @@ type viewBuilder struct {
 	marks map[string][]model.TemporaryEffect
 }
 
+// own is one of the worker's own commands as an entry lists it; they need a
+// character the rules let be saved, not a finished one.
+func (b *viewBuilder) own(command ViewCommand) []ViewCommand {
+	if b.live == nil {
+		return nil
+	}
+	command.Available = saveable(*b.live)
+	return []ViewCommand{command}
+}
+
 // viewOf builds the play view of sheet. With live, the evaluation under the
 // current rules, it lists castable spells, condition options and commands;
 // without it the view shows the saved sheet and accepts nothing.
@@ -505,13 +517,15 @@ func (b *viewBuilder) view() View {
 		}
 		ready := b.live.Ready
 		view.Commands = []ViewCommand{
-			{Operation: model.PlayDamage, Needs: []string{"amount"}, Available: ready},
-			{Operation: model.PlayHeal, Needs: []string{"amount"}, Available: ready},
-			{Operation: model.PlaySetTemporaryHP, Needs: []string{"amount"}, Available: ready},
-			{Operation: model.PlaySetHP, Needs: []string{"amount"}, Available: ready},
-			{Operation: model.PlayRest, Rest: model.RestShort, Available: ready},
-			{Operation: model.PlayRest, Rest: model.RestLong, Available: ready},
+			{Operation: Operation(model.PlayDamage), Needs: []string{"amount"}, Available: ready},
+			{Operation: Operation(model.PlayHeal), Needs: []string{"amount"}, Available: ready},
+			{Operation: Operation(model.PlaySetTemporaryHP), Needs: []string{"amount"}, Available: ready},
+			{Operation: Operation(model.PlaySetHP), Needs: []string{"amount"}, Available: ready},
+			{Operation: Operation(model.PlayRest), Rest: model.RestShort, Available: ready},
+			{Operation: Operation(model.PlayRest), Rest: model.RestLong, Available: ready},
 		}
+		inspired := !view.Vitals.Inspiration
+		view.Commands = append(view.Commands, b.own(ViewCommand{Operation: Operation(PlaySetInspiration), Enabled: &inspired})...)
 	}
 	return view
 }
@@ -795,6 +809,7 @@ func (b *viewBuilder) uses() []ViewEntry {
 			Recharge: append([]model.Recharge{}, resource.Recharge...), Source: b.source(resource.Source),
 		}}
 		b.belongsTo(&entry, resource.Name, resource.Source)
+		entry.Commands = b.own(ViewCommand{Operation: Operation(PlaySpendResource), Key: resource.Key, Needs: []string{"amount"}})
 		entries = append(entries, entry)
 	}
 	return entries
@@ -808,7 +823,7 @@ func (b *viewBuilder) slots() []ViewEntry {
 		}
 		entries = append(entries, ViewEntry{ID: "slot:" + resource.Key, Kind: ViewKindSlot, Name: cmpOr(resource.Name, resource.Key), Slot: &ViewSlot{
 			Level: resource.Level, Maximum: resource.Max, Left: resource.Remaining, Pact: resource.Source.Type == model.SourcePactMagic,
-		}})
+		}, Commands: b.own(ViewCommand{Operation: Operation(PlaySpendResource), Key: resource.Key, Needs: []string{"amount"}})})
 	}
 	return entries
 }
@@ -824,7 +839,7 @@ func (b *viewBuilder) hitDice() []ViewEntry {
 		}}
 		if b.live != nil {
 			entry.Commands = []ViewCommand{{
-				Operation: model.PlaySpendHitDie, Key: resource.Key, Needs: []string{"result", "rollId"},
+				Operation: Operation(model.PlaySpendHitDie), Key: resource.Key, Needs: []string{"result", "rollId"},
 				Spends: entry.ID, Available: b.live.Ready && resource.Remaining > 0,
 			}}
 		}
@@ -847,7 +862,7 @@ func (b *viewBuilder) switches() []ViewEntry {
 		}
 		if b.live != nil {
 			enabled := !activation.Active
-			command := ViewCommand{Operation: model.PlayToggleFeature, Key: activation.Key, Enabled: &enabled, Available: b.live.Ready && (activation.Available || activation.Active)}
+			command := ViewCommand{Operation: Operation(model.PlayToggleFeature), Key: activation.Key, Enabled: &enabled, Available: b.live.Ready && (activation.Available || activation.Active)}
 			// Only switching on spends a use.
 			if enabled {
 				command.Spends = spends
@@ -873,9 +888,9 @@ func (b *viewBuilder) concentration(spells []ViewEntry) []ViewEntry {
 	if b.live != nil {
 		// Keeping it is a choice only while a save is waiting after damage.
 		if concentration.SaveDC > 0 {
-			entry.Commands = append(entry.Commands, ViewCommand{Operation: model.PlayKeepConcentration, Available: b.live.Ready})
+			entry.Commands = append(entry.Commands, ViewCommand{Operation: Operation(model.PlayKeepConcentration), Available: b.live.Ready})
 		}
-		entry.Commands = append(entry.Commands, ViewCommand{Operation: model.PlayEndConcentration, Available: b.live.Ready})
+		entry.Commands = append(entry.Commands, ViewCommand{Operation: Operation(model.PlayEndConcentration), Available: b.live.Ready})
 	}
 	return []ViewEntry{entry}
 }
@@ -895,6 +910,10 @@ func (b *viewBuilder) conditions() []ViewEntry {
 					entry.Condition.MaximumLevel = max(option.MaximumLevel, 1)
 				}
 			}
+		}
+		// A condition a DM grant gives ends with the grant.
+		if !condition.Granted {
+			entry.Commands = b.own(ViewCommand{Operation: Operation(PlaySetCondition), Key: condition.ID, Needs: []string{"level"}})
 		}
 		entries = append(entries, entry)
 	}
@@ -983,7 +1002,7 @@ func (b *viewBuilder) spells() []ViewEntry {
 		return &entries[len(entries)-1]
 	}
 	slot := func(operation model.PlayOperation, key string) ViewCommand {
-		command := ViewCommand{Operation: operation, Slot: &key, Way: ViewWaySlot, Spends: "slot:" + key, Available: ready}
+		command := ViewCommand{Operation: Operation(operation), Slot: &key, Way: ViewWaySlot, Spends: "slot:" + key, Available: ready}
 		if resource := b.resource(key); resource != nil {
 			command.Available = ready && resource.Remaining > 0
 		}
@@ -993,7 +1012,7 @@ func (b *viewBuilder) spells() []ViewEntry {
 		for _, ref := range sortedKeys(caster.CastSlots) {
 			entry := spell(ref, "", nil)
 			for _, key := range caster.CastSlots[ref] {
-				command := ViewCommand{Operation: model.PlayCastSpell, Slot: new(string), Way: ViewWayNoSlot, Available: ready}
+				command := ViewCommand{Operation: Operation(model.PlayCastSpell), Slot: new(string), Way: ViewWayNoSlot, Available: ready}
 				if key != "" {
 					command = slot(model.PlayCastSpell, key)
 					classSlots[ref][key] = true
@@ -1004,7 +1023,7 @@ func (b *viewBuilder) spells() []ViewEntry {
 		}
 		for _, ref := range caster.RitualIDs {
 			entry := spell(ref, "", nil)
-			entry.Commands = append(entry.Commands, ViewCommand{Operation: model.PlayCastRitual, ClassID: caster.ClassID, Ref: ref, Way: ViewWayRitual, Available: ready})
+			entry.Commands = append(entry.Commands, ViewCommand{Operation: Operation(model.PlayCastRitual), ClassID: caster.ClassID, Ref: ref, Way: ViewWayRitual, Available: ready})
 		}
 	}
 	for _, grant := range options.Granted {
@@ -1014,10 +1033,10 @@ func (b *viewBuilder) spells() []ViewEntry {
 			resource := b.resource(key)
 			switch {
 			case key == "":
-				command = ViewCommand{Operation: model.PlayCastGrantedSpell, Slot: new(string), Way: ViewWayAtWill, Available: ready}
+				command = ViewCommand{Operation: Operation(model.PlayCastGrantedSpell), Slot: new(string), Way: ViewWayAtWill, Available: ready}
 			case resource != nil && resource.Kind == model.ResourceCharge:
 				use := key
-				command = ViewCommand{Operation: model.PlayCastGrantedSpell, Slot: &use, Way: ViewWayFree, Spends: "use:" + key, Available: ready && resource.Remaining > 0}
+				command = ViewCommand{Operation: Operation(model.PlayCastGrantedSpell), Slot: &use, Way: ViewWayFree, Spends: "use:" + key, Available: ready && resource.Remaining > 0}
 				entry.Links = append(entry.Links, "use:"+key)
 			case classSlots[grant.Ref][key]:
 				continue
@@ -1104,11 +1123,12 @@ func (b *viewBuilder) items() []ViewEntry {
 			entry.Item.QuickUse = true
 			if b.live != nil {
 				entry.Commands = []ViewCommand{{
-					Operation: model.PlayConsumeItem, ItemID: item.ID, Spends: entry.ID,
+					Operation: Operation(model.PlayConsumeItem), ItemID: item.ID, Spends: entry.ID,
 					Available: b.live.Ready && pin.Available && item.Quantity > 0, Reason: string(pin.Reason),
 				}}
 			}
 		}
+		entry.Commands = append(entry.Commands, b.own(ViewCommand{Operation: Operation(PlayChangeItemQuantity), ItemID: item.ID, Needs: []string{"amount"}})...)
 		entries = append(entries, entry)
 	}
 	return entries
@@ -1138,8 +1158,19 @@ func (b *viewBuilder) feats() []ViewEntry {
 
 func (b *viewBuilder) coins() []ViewEntry {
 	entries := []ViewEntry{}
-	for _, coin := range ordered(b.inputs.Play.Currency, coinOrder) {
-		entries = append(entries, ViewEntry{ID: "coin:" + coin, Kind: ViewKindCoin, Name: coin, Coin: &ViewCoin{Amount: b.inputs.Play.Currency[coin]}})
+	// Every usual coin is listed, so one the character has none of can be added.
+	held := map[string]float64{}
+	for _, coin := range coinOrder {
+		held[coin] = 0
+	}
+	for coin, amount := range b.inputs.Play.Currency {
+		held[coin] = amount
+	}
+	for _, coin := range ordered(held, coinOrder) {
+		entries = append(entries, ViewEntry{
+			ID: "coin:" + coin, Kind: ViewKindCoin, Name: coin, Coin: &ViewCoin{Amount: held[coin]},
+			Commands: b.own(ViewCommand{Operation: Operation(PlayChangeCoins), Coin: coin, Needs: []string{"amount"}}),
+		})
 	}
 	return entries
 }

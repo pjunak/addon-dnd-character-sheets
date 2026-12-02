@@ -235,7 +235,7 @@ func TestAttacksUsesAndSwitchesNameWhatTheyBelongWith(t *testing.T) {
 	}
 	blade := entry(t, view, "switch:feature:dawn-blade:on")
 	enabled := true
-	wanted := []ViewCommand{{Operation: model.PlayToggleFeature, Key: "feature:dawn-blade:on", Enabled: &enabled, Spends: "use:channel", Available: true}}
+	wanted := []ViewCommand{{Operation: Operation(model.PlayToggleFeature), Key: "feature:dawn-blade:on", Enabled: &enabled, Spends: "use:channel", Available: true}}
 	if !reflect.DeepEqual(blade.Links, []string{"feature:dawn-blade", "use:channel"}) || blade.Record.Hash != "h-blade" || !reflect.DeepEqual(blade.Commands, wanted) {
 		t.Fatalf("switch: %s", raw(blade))
 	}
@@ -264,7 +264,7 @@ func TestASpellListsEveryWayToCastItOnce(t *testing.T) {
 	if !reflect.DeepEqual(ways(ward), []string{"slot:slot-1", "slot:pact-slot", "slot:slot-2!", "ritual"}) {
 		t.Fatal(ways(ward))
 	}
-	if ward.Commands[0].ClassID != "warden" || ward.Commands[0].Ref != "ward" || ward.Commands[0].Spends != "slot:slot-1" || ward.Commands[3].Operation != model.PlayCastRitual {
+	if ward.Commands[0].ClassID != "warden" || ward.Commands[0].Ref != "ward" || ward.Commands[0].Spends != "slot:slot-1" || ward.Commands[3].Operation != Operation(model.PlayCastRitual) {
 		t.Fatalf("ward: %s", raw(ward))
 	}
 	// Facts come from the record; one of another shape is left out.
@@ -278,7 +278,7 @@ func TestASpellListsEveryWayToCastItOnce(t *testing.T) {
 	if !reflect.DeepEqual(steed.Links, []string{"use:charge:feature:steed"}) {
 		t.Fatal(steed.Links)
 	}
-	if glow := entry(t, view, "spell:glow"); !reflect.DeepEqual(ways(glow), []string{"atWill"}) || glow.Commands[0].Operation != model.PlayCastGrantedSpell {
+	if glow := entry(t, view, "spell:glow"); !reflect.DeepEqual(ways(glow), []string{"atWill"}) || glow.Commands[0].Operation != Operation(model.PlayCastGrantedSpell) {
 		t.Fatalf("glow: %s", raw(glow))
 	}
 	if spark := entry(t, view, "spell:spark"); !reflect.DeepEqual(ways(spark), []string{"noSlot"}) || *spark.Commands[0].Slot != "" || spark.Record.Hash != "" {
@@ -287,7 +287,7 @@ func TestASpellListsEveryWayToCastItOnce(t *testing.T) {
 	// Concentration names its spell and, while a save waits, offers to keep it.
 	concentration := entry(t, view, "concentration")
 	if !reflect.DeepEqual(concentration.Links, []string{"spell:ward"}) || concentration.Record.Hash != "h-ward" || len(concentration.Commands) != 2 ||
-		concentration.Commands[0].Operation != model.PlayKeepConcentration || concentration.Commands[1].Operation != model.PlayEndConcentration {
+		concentration.Commands[0].Operation != Operation(model.PlayKeepConcentration) || concentration.Commands[1].Operation != Operation(model.PlayEndConcentration) {
 		t.Fatalf("concentration: %s", raw(concentration))
 	}
 }
@@ -295,7 +295,10 @@ func TestASpellListsEveryWayToCastItOnce(t *testing.T) {
 func TestItemsSayWhereTheyAreAndWhatTheyAccept(t *testing.T) {
 	view := wardenView()
 	glaive := entry(t, view, "item:glaive-1")
-	if glaive.Item.Hand != model.HandMain || glaive.Item.Notes != "An heirloom." || glaive.Record.Hash != "h-glaive" || glaive.Commands != nil {
+	count := func(id string) ViewCommand {
+		return ViewCommand{Operation: Operation(PlayChangeItemQuantity), ItemID: id, Needs: []string{"amount"}, Available: true}
+	}
+	if glaive.Item.Hand != model.HandMain || glaive.Item.Notes != "An heirloom." || glaive.Record.Hash != "h-glaive" || !reflect.DeepEqual(glaive.Commands, []ViewCommand{count("glaive-1")}) {
 		t.Fatalf("glaive: %s", raw(glaive))
 	}
 	rope := entry(t, view, "item:rope")
@@ -303,7 +306,7 @@ func TestItemsSayWhereTheyAreAndWhatTheyAccept(t *testing.T) {
 		t.Fatalf("rope: %s", raw(rope))
 	}
 	tonic := entry(t, view, "item:tonic")
-	if !tonic.Item.QuickUse || !tonic.Item.Attuned || !reflect.DeepEqual(tonic.Commands, []ViewCommand{{Operation: model.PlayConsumeItem, ItemID: "tonic", Spends: "item:tonic", Available: true}}) {
+	if !tonic.Item.QuickUse || !tonic.Item.Attuned || !reflect.DeepEqual(tonic.Commands, []ViewCommand{{Operation: Operation(model.PlayConsumeItem), ItemID: "tonic", Spends: "item:tonic", Available: true}, count("tonic")}) {
 		t.Fatalf("tonic: %s", raw(tonic))
 	}
 	if stone := entry(t, view, "item:stone"); stone.Record != nil || stone.Item.Location != "stored" || stone.Item.EachLb != nil {
@@ -315,7 +318,8 @@ func TestItemsSayWhereTheyAreAndWhatTheyAccept(t *testing.T) {
 			coins = append(coins, current.Name)
 		}
 	}
-	if !reflect.DeepEqual(coins, []string{"gp", "cp", "zz"}) {
+	// Every usual coin is listed, also one the character has none of.
+	if !reflect.DeepEqual(coins, []string{"pp", "gp", "ep", "sp", "cp", "zz"}) {
 		t.Fatal(coins)
 	}
 }
@@ -369,7 +373,7 @@ func TestTheSheetsOwnValuesAndMarks(t *testing.T) {
 		entry(t, view, "feature:dawn-blade").Feature.Source != (ViewSource{Type: "subclass", ID: "oath-of-dawn", Name: "Oath of Dawn", Level: 3}) {
 		t.Fatalf("oath: %s", raw(oath))
 	}
-	if len(view.ConditionOptions) != 2 || view.ConditionOptions[1].MaximumLevel != 6 || len(view.Commands) != 6 || view.Commands[4].Rest != model.RestShort {
+	if len(view.ConditionOptions) != 2 || view.ConditionOptions[1].MaximumLevel != 6 || len(view.Commands) != 7 || view.Commands[4].Rest != model.RestShort {
 		t.Fatalf("options: %s %s", raw(view.ConditionOptions), raw(view.Commands))
 	}
 	if !reflect.DeepEqual(view.Training, ViewTraining{Armor: []string{"light", "shield"}, Weapons: []string{"simple"}, Tools: []string{}}) ||
@@ -446,6 +450,39 @@ func validateResponse(t *testing.T, response Response) {
 
 // A view is valid against the published schema whatever the character has,
 // and never holds a null where a list belongs.
+func TestEntriesListTheWorkersOwnCommands(t *testing.T) {
+	view := wardenView()
+	only := func(id string) ViewCommand {
+		t.Helper()
+		commands := []ViewCommand{}
+		for _, command := range entry(t, view, id).Commands {
+			if _, own := ownCommandFields[model.PlayOperation(command.Operation)]; own {
+				commands = append(commands, command)
+			}
+		}
+		if len(commands) != 1 || !commands[0].Available {
+			t.Fatalf("%s: %s", id, raw(entry(t, view, id).Commands))
+		}
+		return commands[0]
+	}
+	if poisoned := only("condition:poisoned"); poisoned.Operation != Operation(PlaySetCondition) || poisoned.Key != "poisoned" || !reflect.DeepEqual(poisoned.Needs, []string{"level"}) {
+		t.Fatalf("poisoned: %s", raw(poisoned))
+	}
+	if channel := only("use:channel"); channel.Operation != Operation(PlaySpendResource) || channel.Key != "channel" || !reflect.DeepEqual(channel.Needs, []string{"amount"}) {
+		t.Fatalf("channel: %s", raw(channel))
+	}
+	if slot := only("slot:slot-1"); slot.Operation != Operation(PlaySpendResource) || slot.Key != "slot-1" {
+		t.Fatalf("slot: %s", raw(slot))
+	}
+	if gold := only("coin:gp"); gold.Operation != Operation(PlayChangeCoins) || gold.Coin != "gp" || !reflect.DeepEqual(gold.Needs, []string{"amount"}) {
+		t.Fatalf("gold: %s", raw(gold))
+	}
+	inspire := view.Commands[len(view.Commands)-1]
+	if inspire.Operation != Operation(PlaySetInspiration) || inspire.Enabled == nil || *inspire.Enabled == view.Vitals.Inspiration || !inspire.Available {
+		t.Fatalf("inspiration: %s", raw(inspire))
+	}
+}
+
 func TestAViewMatchesTheResponseSchema(t *testing.T) {
 	full := wardenView()
 	blank := viewOf(model.Sheet{Status: model.SheetNeedsChoices}, model.Blank(), nil, nil)
@@ -455,7 +492,8 @@ func TestAViewMatchesTheResponseSchema(t *testing.T) {
 			t.Fatalf("the view holds a null: %s", raw(view))
 		}
 	}
-	if blank.Gear.Attunement != nil || len(blank.Entries) != 0 || blank.Identity.Species != nil {
+	// A blank character has only its empty purse, which accepts nothing without rules.
+	if blank.Gear.Attunement != nil || len(blank.Entries) != len(coinOrder) || blank.Entries[0].Commands != nil || blank.Identity.Species != nil {
 		t.Fatalf("a blank character shows %s", raw(blank))
 	}
 }

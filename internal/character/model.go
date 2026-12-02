@@ -12,7 +12,7 @@ import (
 )
 
 const Contract = "dnd5e.character"
-const Version = "4.1.0"
+const Version = "4.2.0"
 const SchemaVersion = "6.2.0"
 
 var reference = workerrpc.AddonDataReference{Kind: workerrpc.AddonDataRecordExtension, DataID: "dnd-sheets"}
@@ -55,18 +55,18 @@ type State struct {
 	upgraded bool
 }
 type Request struct {
-	ContractVersion   string             `json:"contractVersion"`
-	Key               string             `json:"key"`
-	ExpectedRevision  int64              `json:"expectedRevision,omitempty"`
-	Operation         string             `json:"operation,omitempty"`
-	OperationID       string             `json:"operationId,omitempty"`
-	Inputs            *model.Inputs      `json:"inputs,omitempty"`
-	Change            *model.PlayCommand `json:"change,omitempty"`
-	Grant             *model.Grant       `json:"grant,omitempty"`
-	GrantID           string             `json:"grantId,omitempty"`
-	Token             string             `json:"token,omitempty"`
-	AdoptRules        bool               `json:"adoptRules,omitempty"`
-	ReauthorizeGrants bool               `json:"reauthorizeGrants,omitempty"`
+	ContractVersion   string        `json:"contractVersion"`
+	Key               string        `json:"key"`
+	ExpectedRevision  int64         `json:"expectedRevision,omitempty"`
+	Operation         string        `json:"operation,omitempty"`
+	OperationID       string        `json:"operationId,omitempty"`
+	Inputs            *model.Inputs `json:"inputs,omitempty"`
+	Change            *PlayCommand  `json:"change,omitempty"`
+	Grant             *model.Grant  `json:"grant,omitempty"`
+	GrantID           string        `json:"grantId,omitempty"`
+	Token             string        `json:"token,omitempty"`
+	AdoptRules        bool          `json:"adoptRules,omitempty"`
+	ReauthorizeGrants bool          `json:"reauthorizeGrants,omitempty"`
 	// View asks for the play answer: the play view and the authored inputs
 	// instead of the saved state and the evaluation.
 	View bool `json:"view,omitempty"`
@@ -124,6 +124,33 @@ func (response *Response) say(template string, args ...any) {
 	}
 	if len(response.MessageText.Args) == 0 {
 		response.MessageText.Args = nil
+	}
+}
+
+// blocked sets the message to the rules' reason an own command cannot be
+// saved: the first blocking issue the saved character did not have.
+func (response *Response) blocked(saved *State, result model.Result, engineID string) {
+	known := map[string]bool{}
+	if saved != nil {
+		for _, issue := range saved.Projection.Issues {
+			known[issue.ID] = true
+		}
+	}
+	for _, issue := range result.Issues {
+		if known[issue.ID] || issue.Severity != model.SeverityBlocker {
+			continue
+		}
+		response.Message = issue.Message
+		if issue.MessageKey != "" && engineID != "" {
+			response.MessageText = &MessageText{Text: issue.Message, Key: issue.MessageKey, Addon: engineID}
+			for index, value := range issue.MessageArgs {
+				if response.MessageText.Args == nil {
+					response.MessageText.Args = map[string]string{}
+				}
+				response.MessageText.Args[strconv.Itoa(index)] = value
+			}
+		}
+		return
 	}
 }
 

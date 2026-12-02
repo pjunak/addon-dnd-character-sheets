@@ -17,7 +17,7 @@ func replacementState() (model.Inputs, model.Inputs, *model.PlayCommand) {
 	after := cloneInputs(before)
 	after.Build.Choices[0].Value = raw("second")
 	after.Build.Replacements = []model.ClassReplacement{{Origin: "recorded", Source: model.Reference{Kind: "feature", ID: "training"}, ClassID: "martial", ClassLevel: 2, Kind: "feat", Key: "training", Out: "first", In: "second"}}
-	return before, after, playCommand(map[string]any{"operation": "replace-class-choice", "kind": "feat", "key": "training", "out": "first", "ref": "second"})
+	return before, after, rulesCommand(map[string]any{"operation": "replace-class-choice", "kind": "feat", "key": "training", "out": "first", "ref": "second"})
 }
 
 func TestReplacementProviderCanOnlyChangeTheExactChoiceAndAppendOneEntry(t *testing.T) {
@@ -46,7 +46,7 @@ func TestReplacementProviderCanOnlyChangeTheExactChoiceAndAppendOneEntry(t *test
 			}
 		})
 	}
-	if preservesClassReplacements(before, after, nil) || preservesClassReplacements(after, before, playCommand(map[string]any{"operation": "rest", "rest": "short"})) {
+	if preservesClassReplacements(before, after, nil) || preservesClassReplacements(after, before, rulesCommand(map[string]any{"operation": "rest", "rest": "short"})) {
 		t.Fatal("ordinary evaluation or rest changed the ledger")
 	}
 	before.Build.Replacements = after.Build.Replacements
@@ -95,7 +95,7 @@ func TestReplacementSaveProtectsHistoryAndRetriesAcrossWorkerRestart(t *testing.
 		}
 		return result, err
 	})
-	request := Request{Operation: "play", OperationID: "replace-training", ExpectedRevision: saved.Revision, Change: command}
+	request := Request{Operation: "play", OperationID: "replace-training", ExpectedRevision: saved.Revision, Change: &PlayCommand{PlayCommand: *command}}
 	saved, err = invoke(t, c, meta, "save", request)
 	if err != nil || saved.Revision != 2 {
 		t.Fatalf("save: %+v %v", saved, err)
