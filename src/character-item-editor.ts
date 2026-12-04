@@ -21,6 +21,7 @@ import {
   button,
   el,
   field,
+  icon,
   label,
   numberInput,
   select,
@@ -70,7 +71,7 @@ export function quantityStepper(view: SheetView, item: Item): HTMLElement {
   return styled("span", "dsc-stepper", fewer, el("span", String(item.quantity)), more);
 }
 
-/** The attunement toggle and, when it cannot change, the reason. */
+/** The gem that toggles attunement and, when it cannot change, the reason. */
 export function attuneControl(
   view: SheetView,
   item: Item,
@@ -79,7 +80,7 @@ export function attuneControl(
     eligibility = object(view.equipment[item.id]),
     choice = attunementChoice(item, view.equipment);
   const control = button(
-    item.attuned ? "★" : "☆",
+    "",
     () => {
       if (attuneEquipment(item, !item.attuned, view.equipment)) {
         view.change();
@@ -88,7 +89,11 @@ export function attuneControl(
     },
     !item.attuned && !choice.allowed,
   );
-  control.className = "dsc-star-toggle";
+  control.className = "dsc-gem";
+  control.append(
+    icon("M7 4h10l4 5-9 11L3 9ZM3 9h18"),
+    el("span", t(item.attuned ? "Attuned" : "Attune")),
+  );
   control.setAttribute("aria-label", t("Attune {0}", [item.name]));
   control.setAttribute("aria-pressed", String(item.attuned));
   const reason = equipmentReason(

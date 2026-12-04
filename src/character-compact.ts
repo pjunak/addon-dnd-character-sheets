@@ -23,17 +23,31 @@ import {
   savedRule,
   selectionEntries,
   sizeDetails,
-  wornEquipment,
 } from "./character-sheet.js";
 import { abilities, object, rows, strings, text } from "./character-client.js";
 import { gearNote } from "./character-magic-gear.js";
-import type { Item, Sheet } from "./character-model.js";
-import { assignBodyPlacement, moveEquipment, stowAndUnattune } from "./character-inventory.js";
+import type { Hand, Item, Sheet } from "./character-model.js";
+import {
+  assignBodyPlacement,
+  equipmentReason,
+  moveEquipment,
+  stowAndUnattune,
+} from "./character-inventory.js";
 import { bodyPlacementLabel } from "./character-placement.js";
 import { handControls } from "./character-hands.js";
 import { quickUse } from "./character-quick-use.js";
 import { packWeight } from "./character-backpack.js";
-import { pinStar } from "./character-item-editor.js";
+import { attuneControl, pinStar } from "./character-item-editor.js";
+import {
+  bodyPlaces,
+  isHand,
+  placeOptions,
+  usesAttunement,
+  wearOptions,
+  wearTarget,
+  wornRows,
+  type WearOption,
+} from "./character-worn.js";
 import { conditionName, grantedConditions } from "./character-conditions.js";
 import { parseHpEntry } from "./character-hp.js";
 import { abilityNames, translator } from "./character-locale.js";
@@ -45,6 +59,7 @@ import {
   button,
   el,
   human,
+  icon,
   label,
   numberInput,
   panel,
@@ -60,7 +75,7 @@ import {
 // Editors that open as floating windows from the Compact tabs.
 export interface CompactActions {
   backpack: (container?: string) => void;
-  figure: (place?: string) => void;
+  figure: () => void;
   rest: (kind: "short" | "long") => void;
   prepare: () => void;
 }
@@ -1201,24 +1216,31 @@ function equipmentBar(view: SheetView): HTMLElement {
   return root;
 }
 
-const bodyPlaces = [
-  "head",
-  "face",
-  "body",
-  "neck",
-  "wrists",
-  "shoulders",
-  "legs",
-  "waist",
-  "feet",
-  "gloves",
-];
-
-function stowButton(view: SheetView, item: Item, focusKey: string): HTMLButtonElement {
-  const t = translator(view.locale);
-  return button(
-    t(item.attuned ? "Stow & unattune" : "Stow"),
-    () => {
+/**
+ * Stows a worn or held item, ending its attunement with it. A hand lets go
+ * through the Engine's own command, which also frees the hand. Afterwards the
+ * control with the focus key `next` takes focus, as this one is gone.
+ */
+function stowButton(
+  view: SheetView,
+  item: Item,
+  focusKey: string,
+  hand?: Hand,
+  next?: string,
+): HTMLButtonElement {
+  const t = translator(view.locale),
+    name = t(item.attuned ? "Stow & unattune" : "Stow");
+  const control = button(
+    name,
+    (): void | Promise<void> => {
+      const follow = (): void => {
+        if (next) control.dataset["focusKey"] = next;
+      };
+      if (hand) {
+        follow();
+        if (item.attuned && stowAndUnattune(item)) view.change();
+        return view.act({ operation: "set-hand", hand, itemId: "" });
+      }
       if (
         item.attuned
           ? stowAndUnattune(item)
@@ -1230,6 +1252,7 @@ function stowButton(view: SheetView, item: Item, focusKey: string): HTMLButtonEl
               view.projection,
             )
       ) {
+        follow();
         view.change();
         view.refresh();
       }
@@ -1237,90 +1260,267 @@ function stowButton(view: SheetView, item: Item, focusKey: string): HTMLButtonEl
     false,
     focusKey,
   );
+  control.setAttribute("aria-label", t("{0}: {1}", [name, item.name]));
+  return control;
 }
 
-function wornList(view: SheetView, figure: (place?: string) => void): HTMLElement {
+/** The hand guidance, for a viewer who may change hands. */
+function handFacts(view: SheetView): Record<string, unknown> {
+  return view.canEditHands ? view.hands : {};
+}
+
+function wornPlaceLabel(place: string, locale: string): string {
+  const t = translator(locale);
+  switch (place) {
+    case "main":
+      return t("Main hand");
+    case "off":
+      return t("Off hand");
+    case "armor":
+      return t("Armor");
+    case "shield":
+      return t("Shield");
+    default:
+      return bodyPlacementLabel(place, locale);
+  }
+}
+
+// Holding goes through the Engine's hand command; wearing is an inventory
+// edit that also gives the item its place in the list.
+function putOn(view: SheetView, { item, place }: WearOption): void | Promise<void> {
+  if (isHand(place)) return view.act({ operation: "set-hand", hand: place, itemId: item.id });
+  if (
+    !moveEquipment(view.input.play.inventory, item.id, "equipped", view.equipment, view.projection)
+  )
+    return;
+  if (view.canEditPlacement) {
+    const places = strings(object(view.equipment[item.id])["bodyPlacements"]),
+      spot = places.includes(place) ? place : places[0];
+    if (spot) assignBodyPlacement(item, spot, view.equipment);
+  }
+  view.change();
+  view.refresh();
+}
+
+/** Attunement on an item's own line: a gem to toggle, or a tag when read only. */
+function attunement(view: SheetView, item: Item): HTMLElement[] {
+  if (!usesAttunement(item, view.equipment)) return [];
+  if (view.editing) return [attuneControl(view, item).control];
+  return item.attuned
+    ? [styled("span", "dsc-tag dsc-tag-magic", translator(view.locale)("Attuned"))]
+    : [];
+}
+
+/** Where an item is kept: its container, or carried or stored loose. */
+function keptIn(view: SheetView, item: Item): string {
+  const t = translator(view.locale),
+    container = view.input.play.containers?.find((entry) => entry.id === item.containerId);
+  return (
+    (container?.name ?? t(label(item.location))) + (item.quantity > 1 ? " · ×" + item.quantity : "")
+  );
+}
+
+/**
+ * A list of items that opens under its line. It closes on Escape, on a
+ * choice and when the pointer goes down outside the line.
+ */
+function picker(
+  view: SheetView,
+  key: string,
+  summary: HTMLElement,
+  title: string,
+  options: readonly WearOption[],
+  note: (option: WearOption) => string,
+  none: string,
+): HTMLDetailsElement {
+  const t = translator(view.locale),
+    list = styled("div", "dsc-pick-list"),
+    details = styled("details", "dsc-pick", summary, list),
+    close = button("×", () => {
+      details.open = false;
+      summary.focus();
+    });
+  close.className = "dsc-glyph";
+  close.setAttribute("aria-label", t("Close"));
+  list.append(styled("div", "dsc-pick-title", styled("span", "dsc-stat-label", title), close));
+  summary.dataset["focusKey"] = "worn/pick/" + key;
+  details.name = "dsc-pick";
+  details.dataset["detailsKey"] = "worn/pick/" + key;
+  for (const option of options) {
+    const reason = option.allowed ? "" : equipmentReason(option.reason, view.locale),
+      choose = button(
+        "",
+        () => {
+          // Focus returns to what opened the list, which stays in place.
+          summary.focus();
+          details.open = false;
+          return putOn(view, option);
+        },
+        !option.allowed,
+        "worn/pick/" + key + "/" + option.item.id,
+      );
+    choose.className = "dsc-pick-option";
+    choose.append(
+      el("span", option.item.name, " ", el("small", reason || note(option))),
+      styled("span", "dsc-pick-go", t(isHand(option.place) ? "Hold" : "Wear")),
+    );
+    list.append(choose);
+  }
+  if (!options.length) list.append(el("p", none));
+  list.append(
+    styled(
+      "div",
+      "dsc-pick-foot",
+      quiet(button(t("Add item"), () => view.addItem(), false, "worn/pick/" + key + "/add")),
+    ),
+  );
+  details.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !details.open) return;
+    event.stopPropagation();
+    details.open = false;
+    summary.focus();
+  });
+  details.addEventListener("toggle", () => {
+    if (!details.open) return;
+    const outside = (event: PointerEvent): void => {
+      const line = details.parentElement;
+      if (details.open && event.target instanceof Node && line?.contains(event.target)) return;
+      details.open = false;
+      document.removeEventListener("pointerdown", outside, true);
+    };
+    document.addEventListener("pointerdown", outside, true);
+  });
+  return details;
+}
+
+function chevron(): SVGSVGElement {
+  return icon("m6 9 6 6 6-6");
+}
+
+function wornList(view: SheetView, figure: () => void): HTMLElement {
   const t = translator(view.locale),
     root = rulesTarget(panel(t("Worn and held")), "inventory", "hands"),
     list = styled("div", "dsc-worn"),
-    hands = view.input.play.hands,
-    equipped = view.input.play.inventory.filter(
-      (item) => item.quantity > 0 && item.location === "equipped",
-    );
+    play = view.input.play,
+    hands = handFacts(view),
+    two = play.hands?.grip === "two";
   root.classList.add("dsc-worn-panel");
   root
     .querySelector("h3")
     ?.append(opens(button(t("Open figure"), () => figure(), false, "placement/open")));
-  const named = (id: string | undefined): string | undefined =>
-    id ? (view.input.play.inventory.find((item) => item.id === id)?.name ?? id) : undefined;
-  const held = [named(hands?.main), named(hands?.off)].filter(Boolean);
-  if (held.length)
-    list.append(
-      styled(
-        "div",
-        "dsc-worn-row",
-        styled("span", "dsc-worn-place", t("Hands")),
+  let last = "";
+  for (const { place, item } of wornRows(play, view.equipment, view.projection)) {
+    const name = wornPlaceLabel(place, view.locale),
+      line = styled("div", "dsc-worn-row"),
+      // A hand changes by command, so only a viewer who may send one picks for it.
+      picks =
+        view.editing &&
+        place !== last &&
+        (!isHand(place) || (view.canEditHands && !(place === "off" && two))),
+      what = styled("span", "dsc-worn-name"),
+      end = styled("span", "dsc-worn-end");
+    line.dataset["place"] = place;
+    let pick: HTMLDetailsElement | undefined;
+    if (picks) {
+      const summary = styled("summary", "dsc-worn-place", name, chevron());
+      summary.setAttribute("aria-label", t("Choose what goes here: {0}", [name]));
+      pick = picker(
+        view,
+        place,
+        summary,
+        name,
+        placeOptions(place, play, view.equipment, hands, view.projection),
+        (option) => keptIn(view, option.item),
+        t("Nothing else in the backpack fits here."),
+      );
+      line.append(pick);
+    } else line.append(styled("span", "dsc-worn-place", place === last ? "" : name));
+    if (item) {
+      what.append(
+        savedRule(view.projection, item.name, undefined, item.reference),
+        ...gearNote(view, item),
+        ...attunement(view, item),
+      );
+      if (view.editing && (!isHand(place) || view.canEditHands))
+        end.append(
+          stowButton(
+            view,
+            item,
+            "worn/" + item.id,
+            isHand(place) ? place : undefined,
+            // A hand or the armor keeps its line; any other item is followed to the backpack.
+            isHand(place) || place === "armor"
+              ? "worn/choose/" + place
+              : "pack/" + item.id + "/wear",
+          ),
+        );
+    } else {
+      const suspended = place === "off" ? play.hands?.suspendedOff?.itemId : undefined;
+      what.append(
         styled(
           "span",
-          "dsc-worn-name",
-          held.join(" · "),
-          ...(hands?.grip === "two" ? [el("small", t("Two-handed grip"))] : []),
+          "dsc-muted",
+          place === "armor"
+            ? t("No armor")
+            : place === "off" && two
+              ? t("Two-handed grip")
+              : t("Free hand"),
+        ),
+        ...(suspended
+          ? [
+              el(
+                "small",
+                t("Suspended off hand: {0}", [
+                  play.inventory.find((entry) => entry.id === suspended)?.name ?? suspended,
+                ]),
+              ),
+            ]
+          : []),
+      );
+      if (pick) {
+        const opened = pick;
+        end.append(
+          button(
+            t("Choose"),
+            () => {
+              opened.open = !opened.open;
+              // The list sits before this button, so Tab would skip it.
+              if (opened.open)
+                (
+                  opened.querySelector<HTMLElement>(".dsc-pick-option:enabled") ??
+                  opened.querySelector<HTMLElement>(".dsc-glyph")
+                )?.focus();
+            },
+            false,
+            "worn/choose/" + place,
+          ),
+        );
+      }
+    }
+    line.append(what, end);
+    list.append(line);
+    last = place;
+  }
+  root.append(list);
+  if (view.editing) {
+    const summary = styled("summary", "ui-action", icon("M12 5v14M5 12h14"));
+    summary.append(t("Wear or hold something"));
+    quiet(summary);
+    root.append(
+      styled(
+        "div",
+        "dsc-worn-add",
+        picker(
+          view,
+          "wear",
+          summary,
+          t("From the backpack"),
+          wearOptions(play, view.equipment, hands, view.projection),
+          (option) => wornPlaceLabel(option.place, view.locale),
+          t("Nothing in the backpack can be worn or held."),
         ),
       ),
     );
-  const row = (place: string, item: Item, first: boolean): HTMLElement => {
-    const label = first
-      ? button(
-          bodyPlacementLabel(place, view.locale),
-          () => figure(place),
-          false,
-          "placement/" + place,
-        )
-      : el("span");
-    label.className = "dsc-worn-place";
-    const name = styled(
-      "span",
-      "dsc-worn-name",
-      savedRule(view.projection, item.name, undefined, item.reference),
-      ...gearNote(view, item),
-    );
-    if (item.attuned) name.append(styled("span", "dsc-tag", t("Attuned")));
-    const node = styled("div", "dsc-worn-row", label, name);
-    if (view.editing) node.append(stowButton(view, item, "worn/" + item.id));
-    return node;
-  };
-  for (const place of bodyPlaces)
-    equipped
-      .filter((item) => item.bodyPlacement === place)
-      .forEach((item, index) => list.append(row(place, item, index === 0)));
-  equipped
-    .filter(
-      (item) =>
-        (!item.bodyPlacement || !bodyPlaces.includes(item.bodyPlacement)) &&
-        ![hands?.main, hands?.off].includes(item.id),
-    )
-    .forEach((item, index) => list.append(row("other", item, index === 0)));
-  if (!list.children.length) list.append(el("p", t("Nothing worn or held.")));
-  root.append(list);
-  const empty = bodyPlaces.filter(
-    (place) => !equipped.some((item) => item.bodyPlacement === place),
-  );
-  if (empty.length) {
-    const places = styled("div", "dsc-empty-places", styled("span", "dsc-stat-label", t("Empty")));
-    for (const place of empty) {
-      const choose = button(
-        bodyPlacementLabel(place, view.locale),
-        () => figure(place),
-        false,
-        "placement/" + place,
-      );
-      quiet(choose).setAttribute(
-        "aria-label",
-        t("Choose {0}", [bodyPlacementLabel(place, view.locale)]),
-      );
-      places.append(choose);
-    }
-    root.append(places);
   }
   return root;
 }
@@ -1329,8 +1529,10 @@ function backpackSummary(view: SheetView, open: (container?: string) => void): H
   const t = translator(view.locale),
     root = rulesTarget(panel(t("Backpack")), "inventory"),
     heading = root.querySelector("h3")!,
-    items = view.input.play.inventory.filter((item) => item.location !== "equipped"),
-    containers = view.input.play.containers ?? [];
+    play = view.input.play,
+    hands = handFacts(view),
+    items = play.inventory.filter((item) => item.location !== "equipped"),
+    containers = play.containers ?? [];
   root.classList.add("dsc-pack");
   heading.append(
     styled(
@@ -1367,12 +1569,35 @@ function backpackSummary(view: SheetView, open: (container?: string) => void): H
           "dsc-pack-name",
           savedRule(view.projection, item.name, undefined, item.reference),
           ...gearNote(view, item),
+          ...attunement(view, item),
         ),
-        styled("span", "dsc-pack-quantity", "×" + item.quantity),
       );
       if (item.location === "stored" && container)
         line.append(styled("span", "dsc-tag", t("Stored")));
-      line.append(pinStar(view, item));
+      const target = view.editing
+        ? wearTarget(item, play, view.equipment, hands, view.projection)
+        : undefined;
+      if (target) {
+        const verb = t(isHand(target.place) ? "Hold" : "Wear"),
+          put: HTMLButtonElement = button(
+            verb,
+            () => {
+              // Focus follows the item to its line in the worn list.
+              put.dataset["focusKey"] = "worn/" + item.id;
+              return putOn(view, target);
+            },
+            !target.allowed,
+            "pack/" + item.id + "/wear",
+          ),
+          reason = target.allowed ? "" : equipmentReason(target.reason, view.locale);
+        put.setAttribute("aria-label", t("{0}: {1}", [verb, item.name]));
+        if (reason) {
+          put.title = reason;
+          put.setAttribute("aria-description", reason);
+        }
+        line.append(put);
+      }
+      line.append(styled("span", "dsc-pack-quantity", "×" + item.quantity), pinStar(view, item));
       root.append(line);
     }
   };
@@ -1425,12 +1650,6 @@ function currencyWorth(view: SheetView): HTMLElement[] {
 
 export function compactEquipment(view: SheetView, actions: CompactActions): HTMLElement {
   const t = translator(view.locale);
-  const controls = el(
-    "details",
-    el("summary", t("Equipment controls")),
-    wornEquipment(view, ["armor", "shield", "worn", "attuned"]),
-  );
-  controls.dataset["detailsKey"] = "equipment/controls";
   const coins = panel(
     t("Currency"),
     styled("div", "dsc-coin-row", currency(view), ...currencyWorth(view)),
@@ -1441,14 +1660,7 @@ export function compactEquipment(view: SheetView, actions: CompactActions): HTML
   return styled(
     "div",
     "dsc-equipment",
-    styled(
-      "div",
-      "dsc-column",
-      equipmentBar(view),
-      wornList(view, actions.figure),
-      controls,
-      coins,
-    ),
+    styled("div", "dsc-column", equipmentBar(view), wornList(view, actions.figure), coins),
     backpackSummary(view, actions.backpack),
   );
 }

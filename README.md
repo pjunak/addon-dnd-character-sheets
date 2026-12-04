@@ -97,10 +97,17 @@ window lists what each resource's recharge declares, offers hit-die spending on
 a short rest and applies the rest only when finished; a refused rest stays open
 beside its rule note.
 
-**Equipment** lists what is worn and held with Stow actions, the empty body
-places, mechanical equipment controls and all five currency denominations with
-their worth in gold, and the Backpack summary at full height beside them. The
-source-filtered body figure opens in its window from a place or **Open figure**. **Backpack** opens a
+**Equipment** shows each worn or held item once under **Worn and held**: Main
+hand, Off hand and Armor always have a line, other places only while filled. A
+line's name opens the backpack items that fit it, **Wear or hold something**
+lists everything in the backpack that can go on, and Backpack rows carry
+**Wear** or **Hold**. Where an item goes follows the Engine's hand, slot and
+body-place facts, and a blocked item shows the Engine's reason. Hand lines use
+the hand commands, so a two-handed weapon sets the off-hand item aside and
+returns it. Attunement is a gem on the item wherever it is listed, and **Stow**
+puts an item back. Below are all five currency denominations with their worth
+in gold, and the Backpack summary at full height beside them. The
+source-filtered body figure opens in its window from **Open figure**. **Backpack** opens a
 window with every entry in a list beside an editor for the selected one. Search
 covers names and notes; chips filter to equipped, loose or one container; the
 list sorts by container, name, quantity or weight, with ★ pins and − + steppers

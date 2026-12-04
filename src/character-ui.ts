@@ -38,6 +38,16 @@ export function button(
   });
   return node;
 }
+/** A decorative 24-unit line icon; its place gives it a size and stroke. */
+export function icon(path: string): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+    shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  shape.setAttribute("d", path);
+  svg.append(shape);
+  return svg;
+}
 /** An action without a border, for breadcrumbs and inline choices. */
 export function quiet<T extends HTMLElement>(node: T): T {
   node.dataset["uiVariant"] = "quiet";

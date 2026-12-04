@@ -588,8 +588,12 @@ export function defineCharacterElement(
         : focusId
           ? root.querySelector<HTMLElement>("#" + CSS.escape(focusId))
           : undefined;
+      // A control inside closed details is shown again; a summary is visible
+      // whether or not its own details are open.
       for (
-        let parent = restore?.parentElement;
+        let parent = restore?.matches("summary")
+          ? restore.parentElement?.parentElement
+          : restore?.parentElement;
         parent && parent !== root;
         parent = parent.parentElement
       )
@@ -619,7 +623,7 @@ export function defineCharacterElement(
         content = styled("div", "dnd-sheet-panel"),
         actions: CompactActions = {
           backpack: (container) => this.#backpack(container),
-          figure: (place) => this.#figure(place),
+          figure: () => this.#figure(),
           rest: (kind) => this.#rest(kind),
           prepare: () => this.#prepare(),
         };
@@ -790,8 +794,7 @@ export function defineCharacterElement(
       );
       this.#dialogBack = back;
     }
-    #figure(place?: string): void {
-      if (place) this.#figurePlace = place;
+    #figure(): void {
       this.#openDynamic(
         this.#t("Worn and held"),
         () => [
@@ -800,7 +803,7 @@ export function defineCharacterElement(
             this.#refreshDialog();
           }),
         ],
-        place ? "placement/" + place : "placement/open",
+        "placement/open",
         "figure",
       );
     }

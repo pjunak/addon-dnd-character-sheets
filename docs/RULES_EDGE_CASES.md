@@ -605,7 +605,8 @@ state, and its choices are never rebound to another acquisition.
 
 ## Equipment and attunement
 
-Backpack moves and the worn-slot picker share one inventory transition.
+Backpack moves, Classic's worn-slot picker and Compact's Worn and held list
+share one inventory transition; only the hand lines use the hand commands.
 Equipping armor or a shield replaces only an item currently equipped in that
 Engine-declared slot. Stored/carried spares, item identity, attunement, notes
 and acquisition details survive. Other worn items coexist. Unequipping does

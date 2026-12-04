@@ -32,6 +32,7 @@ import {
   el,
   field,
   human,
+  icon,
   label,
   numberInput,
   panel,
@@ -73,15 +74,6 @@ export interface SheetView {
   addItem(): void;
   fillSlot(slot: EquipmentSlot): void;
   act(change: PlayCommand): Promise<void>;
-}
-function icon(path: string): SVGSVGElement {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
-    shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  shape.setAttribute("d", path);
-  svg.append(shape);
-  return svg;
 }
 export function preferredLayout(storage: Storage | undefined, actor: string, key: string): Layout {
   try {

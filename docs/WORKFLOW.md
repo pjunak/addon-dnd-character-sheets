@@ -71,8 +71,10 @@ or bonuses. Stowing, zero quantity and final-unit consumption clear placement
 atomically; ordinary stowing preserves attunement. Old characters gain no
 default assignments, and saved display, print/export and replacement imports
 retain the field without a provider. The mannequin exposes ten placements with
-source-backed candidates; Other worn is a dynamic list. Mechanical equipment
-controls remain separate from display placement.
+source-backed candidates; Other worn is a dynamic list. Compact's Equipment
+tab joins both in one **Worn and held** list: wearing an item from a line, from
+**Wear or hold something** or from its Backpack row equips it and gives it its
+first source-backed place, and the figure changes that place.
 
 Sheet and Combat share owned main/off-hand selectors and a two-handed grip
 toggle. Eligibility and effects come from the Engine; Combat also shows saved
@@ -82,7 +84,9 @@ stays visibly suspended. Releasing the grip restores only an unchanged and still
 eligible instance; otherwise the hand stays free with an explanation. Reload,
 provider-free reading, print and transfer preserve those identities. No turn or
 action costs are tracked. The controls use shared host fields, button styling,
-focus keys and saved-rule details in both layouts.
+focus keys and saved-rule details in both layouts. Compact's Equipment tab
+sends the same hand commands from its Main hand and Off hand lines and from
+**Hold**; under a two-handed grip the Off hand line offers nothing.
 
 Compact gives each tab a context bar led by the character's name; Builder
 shows the name atop its progress card, Tools leads its toolbar with it and

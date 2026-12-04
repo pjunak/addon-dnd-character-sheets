@@ -949,29 +949,34 @@
 .dsc-equipment > .dsc-column {
   align-content: start;
 }
+/* One line per hand, the armor and each filled place: place, item, action.
+   The lines share the list's columns, so the longest place sets their width. */
 .dsc-worn {
   display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
 }
 .dsc-worn-row {
+  position: relative;
   display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  grid-column: 1/-1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--space-2);
-  padding-block: var(--space-2);
+  min-height: 2.4rem;
+  padding-block: var(--space-1);
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
 }
-.addon-dnd-character .dsc-worn-place {
+.dsc-worn-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
   justify-self: start;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
   font-size: var(--text-xs);
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  text-align: left;
+  white-space: nowrap;
 }
 .dsc-worn-name {
   display: flex;
@@ -986,12 +991,152 @@
   font-size: var(--text-xs);
   color: var(--text-muted);
 }
-.dsc-empty-places {
-  display: flex;
-  flex-wrap: wrap;
+.dsc-worn-end {
+  display: inline-flex;
+  justify-content: flex-end;
+}
+.dsc-worn-add {
+  position: relative;
+  padding-top: var(--space-2);
+}
+/* A list of items that opens under its line. The line is its frame, so the
+   list spans it whatever the place's own width. */
+.dsc-pick > summary {
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.dsc-pick > summary::-webkit-details-marker {
+  display: none;
+}
+.dsc-pick > summary:hover {
+  color: var(--accent-gold);
+}
+.dsc-pick > summary svg,
+.dsc-gem svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dsc-pick[open] > .dsc-worn-place svg {
+  transform: rotate(180deg);
+}
+.dsc-worn-add .dsc-pick > summary {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding-top: var(--space-2);
+}
+.dsc-pick-list {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 0.1rem;
+  max-width: 24rem;
+  margin-top: calc(-1 * var(--space-1));
+  padding: var(--space-2);
+  border: 1px solid var(--addon-border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dsc-pick-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+.addon-dnd-character .dsc-pick-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.1rem;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+.addon-dnd-character .dsc-pick-option:hover:enabled {
+  background: var(--dsc-gold-soft);
+}
+.addon-dnd-character .dsc-pick-option:disabled {
+  color: var(--text-muted);
+}
+.dsc-pick-option > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dsc-pick-option small {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.dsc-pick-go {
+  color: var(--accent-gold);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.dsc-pick-option:disabled .dsc-pick-go {
+  color: inherit;
+}
+.dsc-pick-list > p {
+  padding: var(--space-1) var(--space-2);
+  color: var(--text-muted);
+}
+.dsc-pick-foot {
+  display: flex;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border-subtle);
+}
+/* Attunement is a gem on the item itself; the star stays Quick use. */
+.addon-dnd-character .dsc-gem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.05rem var(--space-2) 0.05rem var(--space-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+/* Classic's dense rows show the gem alone; the control's label names it. */
+.addon-dnd-character .dse-item > .dsc-gem {
+  padding: var(--space-1);
+}
+.dse-item > .dsc-gem > span {
+  display: none;
+}
+.addon-dnd-character .dsc-gem:hover:enabled {
+  border-color: var(--addon-border);
+}
+.addon-dnd-character .dsc-gem[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--color-mystery) 45%, transparent);
+  color: var(--color-mystery);
+}
+.dsc-gem[aria-pressed="true"] svg {
+  fill: currentColor;
 }
 .addon-dnd-character .dse-layout-compact .dsc-pack {
   align-self: stretch;
@@ -1069,24 +1214,39 @@
   letter-spacing: 0;
   color: var(--text-muted);
 }
+/* Name first; what a row has of a tag and Wear or Hold, then count and pin. */
 .dsc-pack-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding-block: var(--space-1);
+  min-height: 2.1rem;
+  padding-block: 0.15rem;
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
 }
 .dsc-pack-name {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem var(--space-2);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .dsc-pack-quantity {
+  min-width: 1.75rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-/* A bare star that toggles: Quick use pins and attunement. */
+/* Small actions inside a list line. */
+.addon-dnd-character :is(.dsc-pack-row, .dsc-worn-end) > .ui-action {
+  min-height: 1.7rem;
+  padding-block: 0.1rem;
+  padding-inline: var(--space-2);
+  font-size: var(--text-xs);
+}
+/* A bare star that pins an item to Quick use. */
 .addon-dnd-character .dsc-star-toggle {
   min-width: 0;
   min-height: 0;
@@ -1646,10 +1806,10 @@
   .dsc-use-count {
     display: none;
   }
-  .dsc-worn-row {
+  .dsc-worn {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .dsc-worn-row > .dsc-worn-place {
+  .dsc-worn-row > :first-child {
     grid-column: 1/-1;
   }
   .addon-dnd-character .dsc-currency .dse-coins {
@@ -1687,8 +1847,10 @@
     :is(
       .dsc-glyph,
       .dsc-star-toggle,
+      .dsc-gem,
+      .dsc-pick-option,
       .dse-unpin,
-      .dsc-worn-place,
+      summary.dsc-worn-place,
       .dsc-bp-name,
       .dsc-add-condition,
       .dsc-hp-input,
