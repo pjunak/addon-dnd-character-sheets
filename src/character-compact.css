@@ -1793,7 +1793,8 @@
     display: none;
   }
   .dsc-worn {
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* Capped so a long action label with enlarged text cannot squeeze the item name to one letter. */
+    grid-template-columns: minmax(0, 1fr) fit-content(45%);
   }
   .dsc-worn-row > :first-child {
     grid-column: 1/-1;
