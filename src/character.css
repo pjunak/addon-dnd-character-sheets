@@ -249,17 +249,12 @@
   color: var(--accent-gold);
   flex: none;
 }
-.dse-shield svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: var(--text-muted);
-  stroke-width: 1.7;
-  stroke-linejoin: round;
+.dse-shield {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
-.dse-shield[data-proficient="true"] svg {
-  fill: var(--accent-gold);
-  stroke: var(--accent-gold);
+.dse-shield[data-proficient="true"] {
+  color: var(--accent-gold);
 }
 .dse-empty {
   color: var(--text-muted);
@@ -389,12 +384,8 @@
   color: var(--text-parchment);
   font-size: var(--text-lg);
 }
-.dse-bp-title svg {
-  width: 19px;
-  height: 19px;
-  stroke: var(--accent-gold);
-  fill: none;
-  stroke-width: 1.5;
+.dse-bp-icon {
+  color: var(--accent-gold);
 }
 .dse-bp-split {
   display: grid;
@@ -1287,9 +1278,8 @@
   }
 }
 
-.addon-dnd-character .dse-shield[data-proficient="true"] svg {
-  fill: var(--accent-gold);
-  stroke: var(--accent-gold);
+.addon-dnd-character .dse-shield[data-proficient="true"] {
+  color: var(--accent-gold);
 }
 .addon-dnd-character .dse-counter .dse-hp-current {
   font-size: var(--text-2xl);

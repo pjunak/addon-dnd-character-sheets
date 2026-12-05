@@ -21,12 +21,12 @@ import {
   button,
   el,
   field,
-  icon,
   label,
   numberInput,
   select,
   styled,
   textInput,
+  uiIcon,
 } from "./character-ui.js";
 
 function focusKey<T extends HTMLElement>(control: T, item: Item, action: string): T {
@@ -91,8 +91,8 @@ export function attuneControl(
   );
   control.className = "dsc-gem";
   control.append(
-    icon("M7 4h10l4 5-9 11L3 9ZM3 9h18"),
-    el("span", t(item.attuned ? "Attuned" : "Attune")),
+    uiIcon("gem", "dsc-gem-icon"),
+    styled("span", "dsc-gem-label", t(item.attuned ? "Attuned" : "Attune")),
   );
   control.setAttribute("aria-label", t("Attune {0}", [item.name]));
   control.setAttribute("aria-pressed", String(item.attuned));
@@ -165,7 +165,7 @@ export function quickUseButton(view: SheetView, item: Item): HTMLButtonElement {
 export function pinStar(view: SheetView, item: Item): HTMLButtonElement {
   const pinned = (view.input.play.quickUse ?? []).includes(item.id);
   const control = button(
-    pinned ? "★" : "☆",
+    "",
     () => {
       if (pinQuickUse(view.input, item.id, !pinned)) {
         view.change();
@@ -175,6 +175,7 @@ export function pinStar(view: SheetView, item: Item): HTMLButtonElement {
     !view.canEditQuickUse,
     "pack/" + item.id + "/pin",
   );
+  control.append(uiIcon(pinned ? "star-filled" : "star", "", pinned ? "★" : "☆"));
   control.className = "dsc-star-toggle";
   control.setAttribute("aria-label", translator(view.locale)("Quick use: {0}", [item.name]));
   control.setAttribute("aria-pressed", String(pinned));

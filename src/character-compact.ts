@@ -54,12 +54,12 @@ import { abilityNames, translator } from "./character-locale.js";
 import type { Reference } from "./character-model.js";
 import { proficiencyGroups } from "./character-proficiencies.js";
 import { rulesTarget } from "./character-rule-notes.js";
+import type { UIIconName } from "./codex/ui-controls.js";
 import { slotLabel } from "./character-spells.js";
 import {
   button,
   el,
   human,
-  icon,
   label,
   numberInput,
   panel,
@@ -70,6 +70,7 @@ import {
   select,
   signed,
   styled,
+  uiIcon,
 } from "./character-ui.js";
 
 // Editors that open as floating windows from the Compact tabs.
@@ -81,22 +82,17 @@ export interface CompactActions {
 }
 
 export function compactNavigation(nav: HTMLElement): void {
-  const paths: Record<string, string> = {
-    sheet: "M4 3h16v18H4ZM9 8a3 3 0 1 0 6 0 3 3 0 0 0-6 0ZM7 18v-2a5 5 0 0 1 10 0v2",
-    combat: "m4 3 7 7-2 2-7-7V3ZM20 3v2L5 20l-2-2L18 3ZM3 14l7 7M14 3l7 7M15 14l5 6-2 2-5-6",
-    equipment: "M8 6V4a4 4 0 0 1 8 0v2M5 6h14v15H5ZM5 11h14M9 11v4h6v-4",
-    spells: "m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z",
-    builder: "m3 19 9-9 3 3-9 9ZM9 5l4-3 8 8-3 4Z",
-    tools: "M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6",
+  const tabIcons: Readonly<Record<string, UIIconName>> = {
+    sheet: "characters",
+    combat: "weapon",
+    equipment: "gear",
+    spells: "spell",
+    builder: "anvil",
+    tools: "settings",
   };
   for (const control of nav.querySelectorAll("button")) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
-      path = document.createElementNS(svg.namespaceURI, "path");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    path.setAttribute("d", paths[control.id.replace("dnd-tab-", "")] ?? "");
-    svg.append(path);
-    control.prepend(svg);
+    const iconName = tabIcons[control.id.replace("dnd-tab-", "")] ?? "characters";
+    control.prepend(uiIcon(iconName, "dsc-tab-icon"));
   }
 }
 
@@ -108,9 +104,7 @@ function withTag(target: HTMLElement, tag: HTMLElement | undefined): HTMLElement
 
 // Buttons that open a floating window carry the window mark.
 function opens(control: HTMLButtonElement): HTMLButtonElement {
-  const mark = styled("span", "dsc-opens", "⤢");
-  mark.setAttribute("aria-hidden", "true");
-  control.append(mark);
+  control.append(uiIcon("expand", "dsc-opens", "⤢"));
   return control;
 }
 
@@ -251,8 +245,8 @@ function inspiration(view: SheetView): HTMLElement {
     view.change();
     view.refresh();
   });
-  const star = styled("span", "dsc-star", view.input.play.inspiration ? "★" : "☆");
-  star.setAttribute("aria-hidden", "true");
+  const active = view.input.play.inspiration === true;
+  const star = uiIcon(active ? "star-filled" : "star", "dsc-star", active ? "★" : "☆");
   root.append(toggle, styled("span", "dsc-stat-label", t("Inspiration")), star);
   return root;
 }
@@ -268,7 +262,8 @@ export function concentrationChip(view: SheetView): HTMLElement | undefined {
     chip = styled(
       "span",
       "dsc-chip dsc-concentration",
-      rule("◈ " + name, { kind: "spell", id: ref }, undefined, undefined, view.projection),
+      uiIcon("concentration", "dsc-chip-icon", "◈"),
+      rule(name, { kind: "spell", id: ref }, undefined, undefined, view.projection),
     ),
     endedBy = text(concentration["endedBy"]),
     dc = concentration["saveDC"];
@@ -285,21 +280,23 @@ export function concentrationChip(view: SheetView): HTMLElement | undefined {
       name,
     ]);
     const kept = button(
-      "✓",
+      "",
       () => view.act({ operation: "keep-concentration" }),
       !view.canPlay,
       "concentration/keep",
     );
+    kept.append(uiIcon("check", "", "✓"));
     kept.className = "dsc-glyph";
     kept.setAttribute("aria-label", t("Kept concentration on {0}", [name]));
     chip.append(marked(save, savedMark, view.locale), kept);
   }
   const end = button(
-    "×",
+    "",
     () => view.act({ operation: "end-concentration" }),
     !view.canPlay,
     "concentration/end",
   );
+  end.append(uiIcon("close", "", "×"));
   end.className = "dsc-glyph";
   end.setAttribute("aria-label", t("End concentration on {0}", [name]));
   chip.append(end);
@@ -693,16 +690,7 @@ function combatAbilities(view: SheetView): HTMLElement {
         t(save["proficient"] ? "Proficient" : "Untrained"),
       ]),
     );
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
-      path = document.createElementNS(svg.namespaceURI, "path");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    path.setAttribute(
-      "d",
-      "M12 2.4 19.3 5.3V11c0 4.8-3.3 8.6-7.3 10.5C8 19.6 4.7 15.8 4.7 11V5.3Z",
-    );
-    svg.append(path);
-    shield.append(svg);
+    shield.append(uiIcon(save["proficient"] ? "shield-filled" : "shield"));
     root.append(
       styled(
         "section",
@@ -1393,8 +1381,8 @@ function picker(
   return details;
 }
 
-function chevron(): SVGSVGElement {
-  return icon("m6 9 6 6 6-6");
+function chevron(): HTMLSpanElement {
+  return uiIcon("chevron-down", "dsc-chevron");
 }
 
 function wornList(view: SheetView, figure: () => void): HTMLElement {
@@ -1503,7 +1491,7 @@ function wornList(view: SheetView, figure: () => void): HTMLElement {
   }
   root.append(list);
   if (view.editing) {
-    const summary = styled("summary", "ui-action", icon("M12 5v14M5 12h14"));
+    const summary = styled("summary", "ui-action", uiIcon("add", "dsc-add-icon"));
     summary.append(t("Wear or hold something"));
     quiet(summary);
     root.append(

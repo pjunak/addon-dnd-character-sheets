@@ -43,15 +43,9 @@
   color: var(--accent-gold);
   box-shadow: inset 2px 0 0 var(--accent-gold);
 }
-.dse-layout-compact .dnd-sheet-tabs svg {
-  width: 1rem;
-  height: 1rem;
+.dse-layout-compact .dnd-sheet-tabs .dsc-tab-icon {
+  font-size: var(--text-md);
   flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .addon-dnd-character .dse-layout-compact .dnd-sheet-workspace {
   display: flex;
@@ -1012,18 +1006,13 @@
 .dsc-pick > summary:hover {
   color: var(--accent-gold);
 }
-.dsc-pick > summary svg,
-.dsc-gem svg {
-  width: 0.8rem;
-  height: 0.8rem;
+.dsc-chevron,
+.dsc-add-icon,
+.dsc-gem-icon {
+  font-size: var(--text-xs);
   flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
-.dsc-pick[open] > .dsc-worn-place svg {
+.dsc-pick[open] > .dsc-worn-place .dsc-chevron {
   transform: rotate(180deg);
 }
 .dsc-worn-add .dsc-pick > summary {
@@ -1125,7 +1114,7 @@
 .addon-dnd-character .dse-item > .dsc-gem {
   padding: var(--space-1);
 }
-.dse-item > .dsc-gem > span {
+.dse-item > .dsc-gem > .dsc-gem-label {
   display: none;
 }
 .addon-dnd-character .dsc-gem:hover:enabled {
@@ -1134,9 +1123,6 @@
 .addon-dnd-character .dsc-gem[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--color-mystery) 45%, transparent);
   color: var(--color-mystery);
-}
-.dsc-gem[aria-pressed="true"] svg {
-  fill: currentColor;
 }
 .addon-dnd-character .dse-layout-compact .dsc-pack {
   align-self: stretch;

@@ -32,7 +32,7 @@ import {
   el,
   field,
   human,
-  icon,
+  uiIcon,
   label,
   numberInput,
   panel,
@@ -259,9 +259,7 @@ export function abilityRail(view: SheetView): HTMLElement {
         ),
       );
     const proficiency = styled("span", "dse-dot dse-shield");
-    proficiency.append(
-      icon("M12 2.4 19.3 5.3V11c0 4.8-3.3 8.6-7.3 10.5C8 19.6 4.7 15.8 4.7 11V5.3Z"),
-    );
+    proficiency.append(uiIcon(save["proficient"] === true ? "shield-filled" : "shield"));
     proficiency.dataset["proficient"] = String(save["proficient"] === true);
     proficiency.title = t("{0} — saving throw: {1}", [
       t(abilityNames[ability]!),
@@ -607,9 +605,7 @@ export function backpack(
   const t = translator(view.locale),
     pack = rulesTarget(styled("section", "dse-backpack"), "inventory", "hands"),
     head = styled("div", "dse-bp-head", styled("h3", "dse-bp-title", t("Backpack")));
-  head
-    .querySelector("h3")!
-    .prepend(icon("M8 6V4a4 4 0 0 1 8 0v2M5 6h14v15H5ZM5 10h14M9 10v3h6v-3"));
+  head.querySelector("h3")!.prepend(uiIcon("gear", "dse-bp-icon"));
   if (view.editing) head.append(button(t("Add item"), () => view.addItem()));
   if (options.heading !== false) pack.append(head);
   if (options.storage !== false) pack.append(storage(view));
@@ -650,7 +646,9 @@ export function backpack(
         details.append(...itemFields(view, item), ...itemReasons(view, item, attune.reason));
         row.append(details);
       } else {
-        row.append(el("span", "× " + item.quantity + (item.attuned ? " ★" : "")));
+        const qty = el("span", "× " + item.quantity);
+        if (item.attuned) qty.append(" ", uiIcon("star-filled", "dsc-star", "★"));
+        row.append(qty);
         if (item.notes)
           row.append(
             styled("details", "dse-item-notes", el("summary", t("Notes")), el("p", item.notes)),

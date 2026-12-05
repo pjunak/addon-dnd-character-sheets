@@ -3,7 +3,7 @@ import type { SheetView } from "./character-sheet.js";
 import { object } from "./character-client.js";
 import { pinQuickUse, quickUseReason } from "./character-inventory.js";
 import { translator } from "./character-locale.js";
-import { button, el, hint, label, panel, rule, styled } from "./character-ui.js";
+import { button, el, hint, label, panel, rule, styled, uiIcon } from "./character-ui.js";
 
 function pinRow(
   input: Inputs,
@@ -81,7 +81,7 @@ export function quickUse(view: SheetView): HTMLElement {
     if (view.canEditQuickUse) {
       // The filled star unpins, matching the pin stars in the backpack.
       const unpin = button(
-        "★",
+        "",
         () => {
           const rows = [...root.querySelectorAll<HTMLElement>("[data-quick-use-item]")],
             index = rows.indexOf(row);
@@ -98,6 +98,7 @@ export function quickUse(view: SheetView): HTMLElement {
         false,
         "quick-use/" + id + "/unpin",
       );
+      unpin.append(uiIcon("star-filled", "", "★"));
       unpin.dataset["quickUseUnpin"] = "";
       unpin.className = "dse-unpin";
       unpin.setAttribute("aria-label", t("Unpin {0}", [item?.name ?? id]));

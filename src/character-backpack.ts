@@ -21,7 +21,7 @@ import { itemBodyPlacement } from "./character-placement.js";
 import { containerItem, itemContainer } from "./character-storage.js";
 import { translator } from "./character-locale.js";
 import { gearNote } from "./character-magic-gear.js";
-import { button, el, field, label, select, styled, textInput } from "./character-ui.js";
+import { button, el, field, label, select, styled, textInput, uiIcon } from "./character-ui.js";
 
 export interface BackpackState {
   query: string;
@@ -149,7 +149,7 @@ export function backpackDialog(
     if (holds)
       tags.append(styled("span", "dsc-tag", t("Holds {0}", [names.get(holds.id) ?? holds.name])));
     if (item.notes) {
-      const note = styled("span", "dsc-bp-note", "✎");
+      const note = uiIcon("edit", "dsc-bp-note", "✎");
       note.title = t("Has notes");
       tags.append(note);
     }

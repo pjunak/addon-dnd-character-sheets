@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/pjunak/addon-dnd-engine v0.0.0-20261123221943-03cc68bf6ea3
-	github.com/pjunak/ttrpg-codex v0.0.0-20261107002505-3cce2048bf35
+	github.com/pjunak/ttrpg-codex v0.0.0-20261205185656-cc08600f240a
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 )
 

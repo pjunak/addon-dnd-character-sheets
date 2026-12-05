@@ -1,4 +1,5 @@
 import type { Explanation, Projection, Reference } from "./character-model.js";
+import type { UIIconName } from "./codex/ui-controls.js";
 import { object } from "./character-client.js";
 import { translator } from "./character-locale.js";
 import { explanationText } from "./character-feedback.js";
@@ -38,15 +39,12 @@ export function button(
   });
   return node;
 }
-/** A decorative 24-unit line icon; its place gives it a size and stroke. */
-export function icon(path: string): SVGSVGElement {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
-    shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  shape.setAttribute("d", path);
-  svg.append(shape);
-  return svg;
+/** A decorative icon slot enhanced by the host's active style or custom icon pack. */
+export function uiIcon(name: UIIconName, className = "", fallback = ""): HTMLSpanElement {
+  const node = styled("span", className, fallback);
+  node.dataset["uiIcon"] = name;
+  node.setAttribute("aria-hidden", "true");
+  return node;
 }
 /** An action without a border, for breadcrumbs and inline choices. */
 export function quiet<T extends HTMLElement>(node: T): T {
@@ -230,7 +228,7 @@ export function checkbox(
 }
 /** A side note kept to a hover hint, usually at the end of a panel heading. */
 export function hint(text: string): HTMLElement {
-  const note = styled("span", "dse-hint", "ⓘ");
+  const note = styled("span", "dse-hint", uiIcon("info", "", "ⓘ"));
   note.title = text;
   note.setAttribute("role", "img");
   note.setAttribute("aria-label", text);

@@ -3,7 +3,18 @@ import type { SheetView } from "./character-sheet.js";
 import { savedRule } from "./character-sheet.js";
 import { object, rows, strings } from "./character-client.js";
 import { translator } from "./character-locale.js";
-import { button, el, field, hint, human, panel, select, signed, styled } from "./character-ui.js";
+import {
+  button,
+  el,
+  field,
+  hint,
+  human,
+  panel,
+  select,
+  signed,
+  styled,
+  uiIcon,
+} from "./character-ui.js";
 import { rulesTarget } from "./character-rule-notes.js";
 
 function restoreMessage(reason: unknown, locale: string): string {
@@ -135,24 +146,7 @@ export function handControls(view: SheetView, combat: boolean): HTMLElement {
   grip.dataset["focusKey"] = "hands/grip";
   grip.classList.add("dse-grip");
   grip.setAttribute("aria-pressed", String(two));
-  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
-    path = document.createElementNS(icon.namespaceURI, "path");
-  for (const [name, value] of Object.entries({
-    viewBox: "0 0 24 24",
-    width: "1.2em",
-    height: "1.2em",
-    fill: "none",
-    stroke: "currentColor",
-    "stroke-width": "2",
-    "aria-hidden": "true",
-  }))
-    icon.setAttribute(name, value);
-  path.setAttribute(
-    "d",
-    "M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2",
-  );
-  icon.append(path);
-  grip.prepend(icon);
+  grip.prepend(uiIcon("link", "dse-grip-icon"));
   joined.append(draw("main"), grip, draw("off"));
   root.append(joined);
   if (two && !strings(view.hands["grips"]).includes("one"))
