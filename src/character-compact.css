@@ -1798,6 +1798,9 @@
   .dsc-worn-row > :first-child {
     grid-column: 1/-1;
   }
+  .dsc-worn-place {
+    white-space: normal;
+  }
   .addon-dnd-character .dsc-currency .dse-coins {
     gap: var(--space-1);
     grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));

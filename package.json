@@ -1,6 +1,6 @@
 {
   "name": "@ttrpg-codex/dnd-character-sheets",
-  "version": "6.9.0",
+  "version": "6.9.1",
   "private": true,
   "type": "module",
   "imports": {
