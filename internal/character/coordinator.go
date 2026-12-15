@@ -528,10 +528,39 @@ func (c *Coordinator) evaluate(ctx context.Context, meta *workerrpc.Meta, input 
 		return evaluated{}, RulesContext{}, err
 	}
 	var value evaluated
-	if decode(result.Result, &value) != nil || value.ContractVersion != model.ResponseVersion || value.Evaluation.ContractVersion != model.ContractVersion || !reflect.DeepEqual(input.Play.Inspiration, value.Evaluation.Inputs.Play.Inspiration) || !slices.Equal(input.Play.Conditions, value.Evaluation.Inputs.Play.Conditions) || !slices.Equal(input.Play.QuickUse, value.Evaluation.Inputs.Play.QuickUse) || !preservesEquipment(input.Play, value.Evaluation.Inputs.Play, change) || !preservesClassReplacements(input, value.Evaluation.Inputs, change) {
+	if decode(result.Result, &value) != nil ||
+		value.ContractVersion != model.ResponseVersion ||
+		value.Evaluation.ContractVersion != model.ContractVersion ||
+		!reflect.DeepEqual(input.Play.Inspiration, value.Evaluation.Inputs.Play.Inspiration) ||
+		!preservesConditions(input.Play.Conditions, value.Evaluation.Inputs.Play.Conditions, change) ||
+		!slices.Equal(input.Play.QuickUse, value.Evaluation.Inputs.Play.QuickUse) ||
+		!preservesEquipment(input.Play, value.Evaluation.Inputs.Play, change) ||
+		!preservesClassReplacements(input, value.Evaluation.Inputs, change) {
 		return value, RulesContext{}, failure(workerrpc.KindValidationFailed, "Rules returned an incompatible character result.")
 	}
 	return value, RulesContext{EngineID: result.ProviderAddonID, EngineVersion: result.ProviderContractVersion, EngineGeneration: result.ProviderGeneration, Identity: value.Identity}, nil
+}
+
+// The Engine decides which conditions recover. The only allowed edit is a
+// one-level reduction on a long rest, removing a row if it reaches zero.
+func preservesConditions(before, after []model.Condition, change *model.PlayCommand) bool {
+	if change == nil || change.Operation != model.PlayRest || change.Rest != model.RestLong {
+		return slices.Equal(before, after)
+	}
+	for _, row := range before {
+		if len(after) == 0 || after[0].ID != row.ID {
+			if row.Level != 1 {
+				return false
+			}
+			continue
+		}
+		level := after[0].Level
+		if level < 1 || (level != row.Level && level != row.Level-1) {
+			return false
+		}
+		after = after[1:]
+	}
+	return len(after) == 0
 }
 
 // Evaluation and play commands must not silently reorganize authored storage.

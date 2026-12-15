@@ -16,6 +16,28 @@ func (call providerCall) Call(ctx context.Context, meta *workerrpc.Meta, request
 	return call(ctx, meta, request)
 }
 
+func TestConditionRecoveryRequiresLongRestAndPreservesOrder(t *testing.T) {
+	before := []model.Condition{{ID: "a", Level: 1}, {ID: "b", Level: 3}, {ID: "c", Level: 1}}
+	after := []model.Condition{{ID: "b", Level: 2}, before[2]}
+	for _, change := range []*model.PlayCommand{nil, {Operation: model.PlayRest, Rest: model.RestShort}, {Operation: model.PlayHeal}} {
+		if preservesConditions(before, after, change) {
+			t.Fatal("conditions changed outside a long rest")
+		}
+	}
+	rest := &model.PlayCommand{Operation: model.PlayRest, Rest: model.RestLong}
+	if !preservesConditions(before, after, rest) || !preservesConditions(before, before, rest) {
+		t.Fatal("valid long rest refused")
+	}
+	for _, invalid := range [][]model.Condition{
+		nil, {before[2], before[1]}, {{ID: "b", Level: 1}}, {{ID: "b", Level: 4}},
+		{{ID: "a", Level: 0}, before[1]}, {before[1], {ID: "new", Level: 1}},
+	} {
+		if preservesConditions(before, invalid, rest) {
+			t.Fatalf("accepted invalid recovery: %+v", invalid)
+		}
+	}
+}
+
 func TestIncompatibleProviderPreservesSavedReadingAndRejectsEdits(t *testing.T) {
 	for _, scenario := range []string{"malformed-result", "response-version", "evaluation-version", "broker-validation", "broker-request", "dropped-inspiration", "changed-inspiration", "dropped-conditions", "changed-conditions", "dropped-quick-use", "changed-quick-use", "dropped-containers", "changed-containers", "dropped-membership", "changed-membership", "dropped-placement", "changed-placement"} {
 		t.Run(scenario, func(t *testing.T) {

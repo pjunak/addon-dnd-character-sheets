@@ -68,10 +68,12 @@ source summaries and roll adjustments also survive print/export without rules.
 Controls require live `guidance.authoredPlay.conditions`; unavailable sources
 leave existing selections removable without inventing catalog defaults.
 
-The worker rejects providers that drop, reorder or rewrite this authored list
-during evaluation or play. Automatic saving, exact retries, conflict handling
-and replacement import use the ordinary character boundary. Recalculation and
-rests preserve the list. Displayed Speed includes declared restrictions; the
+The worker requires the same authored list during evaluation and play except
+on a long rest. The Engine decides which conditions recover. The worker allows
+each level to stay unchanged or decrease by one, removing a level-one row at
+zero. It rejects reordering, additions, increases and larger decreases.
+Automatic saving, exact retries, conflict handling and replacement import use
+the ordinary character boundary. Displayed Speed includes declared restrictions; the
 separate D20 adjustment must be applied once to rolls, without changing printed
 bonuses or save DCs. Other effects require table adjudication; see the
 [Engine contract](../../addon-dnd-engine/contract/README.md#authored-conditions).

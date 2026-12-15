@@ -437,7 +437,7 @@
       "Spend slot": "Použít pozici",
       "Granted spells": "Udělená kouzla",
       "No active conditions.": "Žádné aktivní stavy.",
-      "Adjust conditions when they end, including after a rest. Resolve other effects at the table.": "Když stav skončí, upravte jej, a to i po odpočinku. Ostatní účinky vyřešte při hře.",
+      "Review conditions after resting. Adjust any remaining effects at the table.": "Po odpočinku zkontrolujte stavy. Zbývající účinky upravte při hře.",
       "{0} level": "{0}: stupeň",
       "Condition choices are unavailable in the selected rules.": "Vybraná pravidla nenabízejí volby stavů.",
       "Choose a condition": "Vyberte stav",

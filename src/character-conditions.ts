@@ -155,12 +155,7 @@ export function conditionsRead(
       ),
     );
     root.append(
-      el(
-        "small",
-        t(
-          "Adjust conditions when they end, including after a rest. Resolve other effects at the table.",
-        ),
-      ),
+      el("small", t("Review conditions after resting. Adjust any remaining effects at the table.")),
     );
   }
   return root;

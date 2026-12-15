@@ -19,7 +19,8 @@ document flow.
 Both Combat layouts share saved condition controls, source-defined levels and
 condition details. Speed includes supported restrictions; the separate D20
 adjustment applies once to rolls and does not change printed bonuses or spell
-save DCs. Recalculation and rest preserve tracked conditions. Their source
+save DCs. A long rest reduces conditions with source-defined recovery by one
+level. Recalculation and short rests preserve tracked conditions. Their source
 summaries, levels and adjustments remain readable in saved print/export without
 rules. The [Sheets contract](RULES_EDGE_CASES.md#authored-conditions)
 owns persistence and the remaining table-adjudication boundary.

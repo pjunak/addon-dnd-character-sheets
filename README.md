@@ -141,7 +141,8 @@ condition, adjust its source-defined level or remove it; changes save
 automatically. Speed includes supported condition restrictions. A separate D20
 roll adjustment is shown explicitly and is not folded into the displayed
 bonuses or spell save DCs. Condition summaries survive provider loss, print and
-export. End conditions explicitly, including after a rest; situational effects,
+export. A long rest reduces nonterminal Exhaustion by one level with the
+updated 2024 rules. Review any exceptions at the table. Situational effects,
 dropped items and death remain table decisions. Conditions that active items
 give, such as Fate-Touched, show their level (the number of items) and the
 items behind them; they last while the items are active and have no remove or
