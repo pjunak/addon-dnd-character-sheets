@@ -41,6 +41,14 @@ func TestTemporaryEffectsTravelInTheEvaluationOnly(t *testing.T) {
 	if engine.unasked != 0 || engine.calls == 0 {
 		t.Fatalf("%d of %d Engine calls did not ask for temporary effects", engine.unasked, engine.calls)
 	}
+	// A reviewed import compares the saved projection at both ends. Live
+	// marks alone must never turn an unchanged review into a rules conflict.
+	request := Request{Operation: "build", Inputs: &input, OperationID: "review-marked", ExpectedRevision: saved.Revision}
+	p := review(t, c, meta, request)
+	committed, err := invoke(t, c, meta, "commit", Request{Token: p.Token, OperationID: request.OperationID, ExpectedRevision: saved.Revision})
+	if err != nil || committed.Status != "ready" || data.state.Projection.Sheet.TemporaryEffects != nil {
+		t.Fatalf("commit with marks: %s %v", committed.Status, err)
+	}
 }
 
 // A sheet saved before marks existed loads unchanged and gains marks from

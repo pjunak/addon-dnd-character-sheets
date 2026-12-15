@@ -92,7 +92,9 @@ to the sheet and to other `dnd5e.character` clients, and are never saved:
 format stays 6.2.0 and no saved sheet needs an upgrade for them. A sheet saved
 before reads as it was; the next evaluation brings its marks. Without
 compatible rules there is no evaluation and so no marks, and print uses the
-saved projection.
+saved projection. Import review compares the preview and the fresh evaluation
+through the same projection. An active condition's marks alone cannot trigger
+a rules-change warning or prevent the import.
 
 `src/character-marks.ts` is the one place that reads a value's tone and
 causes, by the Engine's path and row (attack rows by item, feature attack or

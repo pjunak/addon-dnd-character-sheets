@@ -609,7 +609,10 @@ func (c *Coordinator) commit(ctx context.Context, meta *workerrpc.Meta, r Reques
 	if err != nil {
 		return response, err
 	}
-	if !reflect.DeepEqual(rules, p.State.Rules) || !saveable(evaluation.Evaluation) || !reflect.DeepEqual(raw(evaluation.Evaluation.Sheet), raw(p.State.Projection.Sheet)) {
+	// Compare the same projection used for the preview. Live effect marks
+	// are deliberately absent from the stored sheet.
+	if !reflect.DeepEqual(rules, p.State.Rules) || !saveable(evaluation.Evaluation) ||
+		!reflect.DeepEqual(raw(projectionOf(evaluation.Evaluation).Sheet), raw(p.State.Projection.Sheet)) {
 		response.Status = "rules-changed"
 		response.Message = "Rules changed during review. Review the character again."
 		return response, nil
