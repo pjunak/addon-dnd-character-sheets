@@ -378,12 +378,16 @@ export class CharacterSession {
   async refresh(force = false): Promise<void> {
     const s = this.#state;
     if (s.busy || this.#saving || s.dirty || s.command || !s.saved) return;
-    const version = s.changeVersion;
+    const version = s.changeVersion,
+      startingPoint = s.saved;
     try {
       const response = await this.#send("load", { key: this.#key }, this.#reads.signal);
       const saved = s.saved;
       if (
         !saved ||
+        // A concurrent refresh already showed a newer revision. A fresh read
+        // after a campaign restore may legitimately have a lower revision.
+        (saved !== startingPoint && response.revision < saved.revision) ||
         version !== s.changeVersion ||
         s.dirty ||
         s.command ||
@@ -497,6 +501,16 @@ export class CharacterSession {
         attempt.sent = true;
         this.#view.publish();
         const response = await this.#send("save", change ? commandOnWire(request, again) : request);
+        if (change && again && response.status === "conflict") {
+          // Another save displaced the receipt. Even an unchanged balance
+          // cannot tell us whether this amount was applied. Keep the original
+          // revision and ID through edits, retries and view replacement.
+          s.blocked = true;
+          s.message =
+            "The character changed before this action could be confirmed. Reload the saved character and check it before repeating the action.";
+          this.#view.status();
+          break;
+        }
         s.attempt = undefined;
         if (response.status === "conflict" && response.state) {
           const merged = mergeCharacter(base, s.input, response.state.inputs);
@@ -545,6 +559,10 @@ export class CharacterSession {
           const merged = mergeCharacter(made, s.input, response.state.inputs);
           this.#report(response);
           if (!merged) {
+            // This command already succeeded. Retain its identity so Retry
+            // can only obtain its receipt or conflict, never issue a new delta
+            // from the pre-command balance.
+            s.attempt = attempt;
             s.blocked = true;
             s.message =
               "This character was edited elsewhere. Your pending input remains on this page. Reload the character before continuing.";

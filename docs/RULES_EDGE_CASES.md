@@ -174,11 +174,9 @@ rules: after changed rules that are not adopted, without compatible rules, for
 a change the rules refused, and in a receipt that only confirms a repeated
 save. It then lists no castable spells, condition options, commands or marks;
 a client that needs them loads again. `ready` says whether the character is
-complete under the current rules; an unfinished one is playable but lists
-every command unavailable.
-
-Conditions, Inspiration, resource uses, coins and inventory are not commands
-yet; they are saved through `inputs` as before (see the host's ADR-0009).
+complete under the current rules. A legal unfinished build can still offer
+sheet-owned commands such as Inspiration. Engine play commands require a
+finished character. Check each command's `available` flag.
 
 ## Inspiration
 
@@ -388,7 +386,12 @@ An uncertain autosave retains its exact operation ID, expected revision and
 inputs for Retry; a command is then sent with that revision, which it did not
 name the first time. Newer edits wait for that request's acknowledgment before a
 new save is sent. The worker recognizes its last accepted operation; if another
-editor has since written, ordinary revision/conflict handling applies instead.
+editor has since written, document edits follow ordinary conflict handling.
+A repeated play command that conflicts stays pending with its original ID
+and revision until reload. The same guard applies when a command succeeded
+but a newer edit on the page conflicts with the returned character.
+Even an unchanged balance can mean one editor
+added coins and another spent them. Rebasing could apply the amount twice.
 An acknowledgment without evaluation triggers a read to refresh guidance.
 An unchanged revision with no warning retains the visible Saved acknowledgment
 after that read. A newer remote revision or a rules/availability message replaces

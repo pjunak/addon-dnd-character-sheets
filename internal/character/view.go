@@ -22,8 +22,8 @@ type View struct {
 	// receipt that only confirms a save. It then lists no castable spells,
 	// condition options or commands, and no temporary-effect marks.
 	Playable bool `json:"playable"`
-	// Ready is whether the character is complete under the current rules, so
-	// that play commands can run; an unfinished one lists them unavailable.
+	// Ready means the character is complete under the current rules.
+	// Sheet-owned commands can be available even before completion.
 	Ready    bool         `json:"ready"`
 	Identity ViewIdentity `json:"identity"`
 	Vitals   ViewVitals   `json:"vitals"`

@@ -55,6 +55,11 @@ void test("saved training shows only confirmed saves and skills and separates Ex
   assert.equal(firstEntry(saved, "expertise").path, "skills.perception.total");
 });
 
+void test("History uses the same Czech name as the companion", () => {
+  const saved = projection({ skills: { history: "proficient" } });
+  assert.equal(firstEntry(saved, "skills", "cs").name, "Historie");
+});
+
 void test("training labels use exact saved evidence and preserve authored names without a catalog", () => {
   const saved = projection({
     tools: ["shared", "missing-tool", "shared", 5, null, ""],

@@ -224,6 +224,79 @@ void test("a lost save reply is resent unchanged before newer edits are saved", 
   assert.equal(saves().length, 3);
 });
 
+void test("a lost coin command cannot be applied again after another editor spends the coins", async (t) => {
+  const { session, next, edit, open, saves } = sheet(t);
+  const initial = edited((input) => {
+    input.play.currency["gp"] = 10;
+  });
+  await open(savedAnswer(initial, 3));
+  edit((input) => {
+    input.play.currency["gp"] = 12;
+  });
+  const lost = await next("save");
+  assert.equal(lost.request.change?.operation, "change-coins");
+  await lost.fail(new Error("Lost receipt"));
+  // The worker saved +2 at revision 4, then another editor spent 2 at 5.
+  const retry = session.retry();
+  const repeated = await next("save");
+  assert.equal(repeated.request.operationId, lost.request.operationId);
+  assert.equal(repeated.request.expectedRevision, 3);
+  const conflict = answer({ status: "conflict", revision: 5, state: saved(initial) });
+  await repeated.answer(conflict);
+  assert.equal(saves().length, 2);
+  await retry;
+  assert.ok(session.state.blocked && session.state.dirty);
+  assert.equal(session.state.input.play.currency["gp"], 12);
+  edit((input) => {
+    input.play.inspiration = true;
+  });
+  const later = await next("save");
+  assert.deepEqual(later.request, repeated.request);
+  await later.answer(conflict);
+  assert.equal(saves().length, 3);
+  assert.equal(session.checkpoint("sheet", builder).dirty, true);
+});
+
+void test("a successful coin command is not counted again when a later edit conflicts", async (t) => {
+  const { session, next, edit, open, saves } = sheet(t);
+  const coins = (gp: number) =>
+    edited((input) => {
+      input.play.currency["gp"] = gp;
+    });
+  await open(savedAnswer(coins(10), 3));
+  edit((input) => {
+    input.play.currency["gp"] = 12;
+  });
+  const sent = await next("save");
+  edit((input) => {
+    input.play.currency["gp"] = 13;
+  });
+  // Another editor added 5 before this command added 2.
+  const accepted = savedAnswer(coins(17), 5, { state: saved(coins(17), sent.request.operationId) });
+  await sent.answer(accepted);
+  assert.ok(session.state.blocked);
+  const retry = session.retry();
+  const repeated = await next("save");
+  assert.deepEqual(repeated.request, { ...sent.request, expectedRevision: 3 });
+  await repeated.answer(accepted);
+  await retry;
+  assert.equal(saves().length, 2);
+  assert.ok(session.state.blocked && session.state.dirty);
+  assert.equal(session.state.input.play.currency["gp"], 13);
+});
+
+void test("an older refresh arriving last cannot roll the sheet back", async (t) => {
+  const { session, next, open } = sheet(t);
+  await open(savedAnswer(blank(), 3));
+  const first = session.refresh();
+  const older = await next("load");
+  const second = session.refresh();
+  await (await next("load")).answer(savedAnswer(blank(), 5));
+  await older.answer(savedAnswer(blank(), 4));
+  await Promise.all([first, second]);
+  assert.equal(session.state.baseRevision, 5);
+});
+
 void test("a save receipt without rules results keeps Saved and reads the guidance again", async (t) => {
   const { session, next, edit, open } = sheet(t);
   await open(savedAnswer(blank(), 3));

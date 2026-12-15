@@ -113,7 +113,7 @@ the sheet neither stores nor prints them.
 
 There are no character history, undo, restore, draft, or manual save controls.
 The native worker provides `dnd5e.character` 4.3.0 to the add-on's own UI
-(through the host's `services.own`) and writes only current schema-5 state. The host's `workerOnly` extension policy keeps browsers from
+(through the host's `services.own`) and writes only current schema-6.2.0 state. The host's `workerOnly` extension policy keeps browsers from
 bypassing authenticated commands without retaining snapshots.
 
 The engine remains stateless. `guidance.canSave` distinguishes a legal incomplete
@@ -133,7 +133,9 @@ merge; overlapping edits stay pending with a visible conflict. Rejected values
 stay editable with their save blockers. Save feedback and retry actions remain
 inside the active inventory/picker dialog when one is open, so the modal never
 hides recovery controls. Retry reuses the exact uncertain request
-before submitting newer edits, and Reload asks before discarding pending input.
+before submitting newer edits. If another save displaced the receipt of a play
+edit, the sheet keeps that edit pending. Reload and check the saved character
+before repeating the edit. Reload asks before discarding pending input.
 Network failures never claim a successful save. Pending input stays in the open
 page and the host navigation guard remains active until it is saved or explicitly
 discarded. No device draft is written.
