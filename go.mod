@@ -1,6 +1,6 @@
 module github.com/pjunak/addon-dnd-character-sheets
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/pjunak/addon-dnd-engine v0.0.0-20261123221943-03cc68bf6ea3
