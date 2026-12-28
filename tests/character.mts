@@ -78,27 +78,12 @@ void test("current transfer accepts only the explicit current envelope and prese
     operationId: "first",
   };
   assert.deepEqual(parseCharacter(exportCharacter(state)), inputs);
-  // Older exports keep the same inputs and import through the same path.
-  assert.deepEqual(
-    parseCharacter(JSON.stringify({ format: "dnd-character.v2", schemaVersion: "5.0.0", inputs })),
-    inputs,
-  );
-  assert.deepEqual(
-    parseCharacter(JSON.stringify({ format: "dnd-character.v3", schemaVersion: "6.0.0", inputs })),
-    inputs,
-  );
-  assert.deepEqual(
-    parseCharacter(JSON.stringify({ format: "dnd-character.v4", schemaVersion: "6.1.0", inputs })),
-    inputs,
-  );
   for (const value of [
     inputs,
     { v: 3 },
-    { format: "dnd-character.v1", schemaVersion: "4.0.0", inputs },
-    { format: "dnd-character.v2", schemaVersion: "5.0.0", inputs, admin: true },
-    { format: "dnd-character.v3", schemaVersion: "5.0.0", inputs },
-    { format: "dnd-character.v4", schemaVersion: "6.0.0", inputs },
+    { format: "dnd-character.v4", schemaVersion: "6.1.0", inputs },
     { format: "dnd-character.v5", schemaVersion: "6.1.0", inputs },
+    { format: "dnd-character.v5", schemaVersion: "6.2.0", inputs, admin: true },
   ])
     assert.throws(() => parseCharacter(JSON.stringify(value)));
   assert.throws(() => parseCharacter(" ".repeat(190001)));

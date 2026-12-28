@@ -41,7 +41,7 @@ export function spellSourceLabel(
 /**
  * "Wizard spellbook · 10 gained from levels · 2 Evocation spells gained from
  * Evocation Savant": the Engine's spellbook total split into class levels and
- * each source's bonus. Older Engines report only the bonus total.
+ * each source's bonus.
  */
 export function spellbookHeading(
   className: string,
@@ -66,7 +66,6 @@ export function spellbookHeading(
         : t("{0} gained from {1}", [row["count"], name]),
     );
   }
-  if (bonus > 0 && !sources.length) parts.push(t("{0} gained from class features", [bonus]));
   return parts.join(" · ");
 }
 
@@ -237,7 +236,7 @@ export function spellFacts(
 
 const castingMarks: Record<string, string> = { action: "A", "bonus action": "BA", reaction: "R" };
 /** "A", "BA" or "R" for the common casting times, "" for any other wording. */
-export function castingMark(time: unknown): string {
+function castingMark(time: unknown): string {
   return castingMarks[text(time).toLowerCase()] ?? "";
 }
 

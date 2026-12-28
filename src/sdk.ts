@@ -11,7 +11,7 @@ export type {
   ServiceProvider,
 } from "./codex/browser-sdk.js";
 
-export interface RecordContributionHostContext {
+interface RecordContributionHostContext {
   readonly kind: "campaign-record";
   readonly locale: "en" | "cs";
   readonly collection: string;

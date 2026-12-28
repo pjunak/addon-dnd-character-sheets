@@ -525,7 +525,7 @@ export function vitals(view: SheetView): HTMLElement {
   band.append(wornEquipment(view));
   return band;
 }
-export function wornEquipment(
+function wornEquipment(
   view: SheetView,
   slots: readonly EquipmentSlot[] = ["armor", "shield", "worn", "attuned"],
 ): HTMLElement {
@@ -647,7 +647,7 @@ export function backpack(
         row.append(details);
       } else {
         const qty = el("span", "× " + item.quantity);
-        if (item.attuned) qty.append(" ", uiIcon("star-filled", "dsc-star", "★"));
+        if (item.attuned) qty.append(" ", uiIcon("star-filled", "dsc-star"));
         row.append(qty);
         if (item.notes)
           row.append(
@@ -754,7 +754,7 @@ export function combatDetails(view: SheetView): HTMLElement {
     explorationDetails(view),
   );
 }
-export function attackDetails(view: SheetView): HTMLElement {
+function attackDetails(view: SheetView): HTMLElement {
   const t = translator(view.locale),
     sheet = view.projection?.sheet ?? ({} as Partial<Sheet>);
   const attacks = panel(t("Attacks"));
@@ -1008,7 +1008,7 @@ export function resourceSource(
   const name = spellSourceLabel(source, locale, evidence);
   return name === text(resource["name"]) ? "" : name;
 }
-export function resourceDetails(view: SheetView): HTMLElement {
+function resourceDetails(view: SheetView): HTMLElement {
   const t = translator(view.locale),
     sheet = view.projection?.sheet ?? ({} as Partial<Sheet>);
   const resources = rulesTarget(panel(t("Resources")), "resources");
@@ -1063,7 +1063,7 @@ export function resourceDetails(view: SheetView): HTMLElement {
   if (resources.children.length === 1) resources.append(el("p", t("No resources yet.")));
   return resources;
 }
-export function explorationDetails(view: SheetView): HTMLElement {
+function explorationDetails(view: SheetView): HTMLElement {
   const t = translator(view.locale),
     sheet = view.projection?.sheet ?? ({} as Partial<Sheet>),
     root = styled("div", "dse-exploration");

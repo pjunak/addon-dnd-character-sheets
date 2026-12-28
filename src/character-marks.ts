@@ -89,14 +89,14 @@ export function withMarks(
 }
 
 /** A cause's name: a condition by its rules label and level, anything else as named. */
-export function causeName(cause: EffectCause, locale: string): string {
+function causeName(cause: EffectCause, locale: string): string {
   const t = translator(locale),
     name = cause.labelKey ? t(cause.labelKey) : cause.name;
   return cause.level ? t("{0} {1}", [name, cause.level]) : name;
 }
 
 /** What one change does: "+3", "-4 on the roll, not in the number", "Disadvantage". */
-export function changeText(change: EffectChange, locale: string): string {
+function changeText(change: EffectChange, locale: string): string {
   const t = translator(locale);
   switch (change.kind) {
     case "add":

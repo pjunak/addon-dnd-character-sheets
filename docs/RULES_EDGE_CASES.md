@@ -7,57 +7,32 @@ described below. The core profile, portrait and relationships are host-owned.
 ## Schema updates
 
 Any change to the stored schema, even a new optional field, ships as a new
-`SchemaVersion` with an upgrade ([below](#changing-the-stored-format)).
-`internal/character/stored_format_test.go` pins each released format's schema
-digest and a frozen saved sheet (`testdata/sheet-state-5.0.0.json`), so CI fails
-when the schema changes without a version bump or an older sheet stops loading.
-Installing a changed schema goes through the host's
+`SchemaVersion`. `internal/character/stored_format_test.go` pins the schema's
+digest and loads a complete saved sheet (`testdata/sheet-state.json`), so CI
+fails when the schema changes without a version bump. Installing a changed
+schema goes through the host's
 [guided update confirmation](https://github.com/pjunak/ttrpg-codex/blob/main/docs/SELF_HOSTING.md#add-on-installation):
-choose **Heal and update** to keep existing characters with their exact JSON
-and document revisions. Old characters do not gain default values. Removal is
-an explicit alternative that clears current sheet saves. Rolling a package back
-after new values are saved may be blocked if the older schema cannot represent
-them.
+**Heal and update** keeps existing characters with their exact JSON and
+document revisions when the new schema accepts them. Removal is an explicit
+alternative that clears current sheet saves.
 
 ### Changing the stored format
 
-Renaming, removing or retyping a saved field must not clear players' sheets.
-Carry them forward instead:
+The worker reads only the current format. A saved sheet in any other format
+fails to load and is never partially normalized. When a change would leave
+saved sheets behind, convert them once instead of keeping the old format:
 
-1. Copy the current `contracts/sheet-state.schema.json` to
-   `contracts/legacy/sheet-state-<old version>.schema.json`.
-2. In `internal/character/upgrade.go`, register an `Upgrade` keyed by the old
-   `schemaVersion` that turns an old JSON object into the new one and sets the
-   new `schemaVersion`.
-3. Change the Go types, bump `SchemaVersion` (and the manifest's
-   `schemaVersion`), then build. The generated stored schema accepts the
-   current format and every frozen legacy format. Add the new format's schema
-   digest, which the failing guard prints, to `storedFormats`.
-4. Install the update with **Heal and update**: existing sheets still validate,
-   so the host keeps them. The worker upgrades each sheet when it loads it and
-   saves it in the new format.
-5. Drop a legacy schema and its upgrade only once no saved sheet can still use
-   it (for example after every character has been opened and saved, or a later
-   release).
+1. Change the Go types, bump `SchemaVersion` and the manifest's
+   `schemaVersion`, then build. Set `storedSchemaDigest` to the digest the
+   failing guard prints.
+2. If the new schema accepts the old JSON apart from its version, or a small
+   function can convert it, add that conversion and let the stored schema accept
+   both formats for **one release**. Install it with **Heal and update**, then
+   open and save every character.
+3. Remove the conversion and the old schema in the next release.
 
-Unknown formats still fail without partial normalization; `upgrade_test.go`
-covers chained upgrades and rejection. The frozen 5.0.0 sheet must keep loading
-through the upgrades and validating against the generated schema; never edit
-it to make a change pass.
-
-The 5.0.0 upgrade keeps the saved inputs and rules state and carries the old
-snapshot over as far as the typed Engine 6 sheet can read it. The first load
-then recomputes the snapshot from the saved inputs, so the sheet shows complete
-Engine 6 results before it is next saved.
-
-The 6.0.0 upgrade only renames the format: 6.1.0 added the optional
-`baseItemId` and `bonus` picks of a magic weapon or armor
-([Magic weapons and armor](#magic-weapons-and-armor)). The 6.1.0 upgrade also
-only renames it: 6.2.0 added the Engine's optional catalog keys on saved
-issues, explanations and terms ([Service feedback](#service-feedback)); a
-sheet saved earlier shows those texts in English until it is next evaluated.
-Each frozen schema is embedded with its own definitions, so an older format is
-checked against its own types.
+A release that cannot convert a sheet says so in its notes; the player then
+exports the character first and enters the changed part again.
 
 ## Authored conditions
 
@@ -89,8 +64,7 @@ The worker always asks the Engine (`dnd5e.rules-engine` 6.1.0 or newer) for
 `temporaryEffects`. The marks travel in the response's `evaluation.sheet`,
 to the sheet and to other `dnd5e.character` clients, and are never saved:
 `projectionOf` drops them and `StoredSchema` leaves them out, so the stored
-format stays 6.2.0 and no saved sheet needs an upgrade for them. A sheet saved
-before reads as it was; the next evaluation brings its marks. Without
+format stays 6.2.0 and does not depend on them. Without
 compatible rules there is no evaluation and so no marks, and print uses the
 saved projection. Import review compares the preview and the fresh evaluation
 through the same projection. An active condition's marks alone cannot trigger

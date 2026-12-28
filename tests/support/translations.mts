@@ -23,7 +23,7 @@ function messages(locale: string): Map<string, Message> {
 /** The rules engine add-on the tests connect; its catalog is `engineMessages`. */
 export const engineAddon = "dnd-engine";
 /** Czech texts of the Engine's catalog, keyed as the Engine keys them. */
-export const engineMessages: Readonly<Record<string, string>> = {
+const engineMessages: Readonly<Record<string, string>> = {
   Small: "Malá",
   "Spell save DC": "SO záchranného hodu proti kouzlům",
   "base + proficiency bonus + spellcasting ability modifier":
@@ -37,7 +37,7 @@ export const engineMessages: Readonly<Record<string, string>> = {
   "Choose {0} subclass": "Vybrat podtřídu: {0}",
 };
 
-export function catalogI18n(locale: string): I18n {
+function catalogI18n(locale: string): I18n {
   const own = messages(locale),
     english = messages("en");
   const lookup = (key: string): string | undefined => {

@@ -98,7 +98,7 @@ export function quickUse(view: SheetView): HTMLElement {
         false,
         "quick-use/" + id + "/unpin",
       );
-      unpin.append(uiIcon("star-filled", "", "★"));
+      unpin.append(uiIcon("star-filled"));
       unpin.dataset["quickUseUnpin"] = "";
       unpin.className = "dse-unpin";
       unpin.setAttribute("aria-label", t("Unpin {0}", [item?.name ?? id]));

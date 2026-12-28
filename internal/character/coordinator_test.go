@@ -78,7 +78,9 @@ func (engine *fakeEngine) Call(_ context.Context, _ *workerrpc.Meta, call worker
 		calculation.Derived.MaxHP = engine.derived(input)
 		input.Play.HP = min(input.Play.HP, calculation.Derived.MaxHP)
 	}
-	result := evaluated{ContractVersion: model.ResponseVersion, Identity: map[string]any{"rulesetId": "synthetic"}, Policy: map[string]any{}, Evaluation: model.Result{ContractVersion: model.ContractVersion, Inputs: input, Ready: !engine.invalid, Sheet: model.Sheet{Status: model.SheetCalculated, Calculation: calculation}, Evidence: []model.Evidence{}, Explanations: map[string]model.Explanation{}, Issues: []model.Issue{}}}
+	result := evaluated{ContractVersion: model.ResponseVersion, Identity: map[string]any{"rulesetId": "synthetic"}, Policy: map[string]any{}, Evaluation: model.Result{ContractVersion: model.ContractVersion, Inputs: input, Ready: !engine.invalid, Sheet: model.Sheet{Status: model.SheetCalculated, Calculation: calculation, Hands: model.SheetHands{Grip: model.GripOne}}, Evidence: []model.Evidence{}, Explanations: map[string]model.Explanation{}, Issues: []model.Issue{}}}
+	// The Engine leaves no list null.
+	model.FillEmpty(&result.Evaluation.Sheet)
 	result.Evaluation.Sheet.TemporaryEffects = engine.marks
 	if engine.inspect != nil {
 		result.Evaluation.Issues = engine.inspect(input)

@@ -149,7 +149,7 @@ export function backpackDialog(
     if (holds)
       tags.append(styled("span", "dsc-tag", t("Holds {0}", [names.get(holds.id) ?? holds.name])));
     if (item.notes) {
-      const note = uiIcon("edit", "dsc-bp-note", "✎");
+      const note = uiIcon("edit", "dsc-bp-note");
       note.title = t("Has notes");
       tags.append(note);
     }

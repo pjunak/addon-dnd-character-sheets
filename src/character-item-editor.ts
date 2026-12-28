@@ -175,7 +175,7 @@ export function pinStar(view: SheetView, item: Item): HTMLButtonElement {
     !view.canEditQuickUse,
     "pack/" + item.id + "/pin",
   );
-  control.append(uiIcon(pinned ? "star-filled" : "star", "", pinned ? "★" : "☆"));
+  control.append(uiIcon(pinned ? "star-filled" : "star"));
   control.className = "dsc-star-toggle";
   control.setAttribute("aria-label", translator(view.locale)("Quick use: {0}", [item.name]));
   control.setAttribute("aria-pressed", String(pinned));
@@ -203,7 +203,7 @@ export function stowButton(
 
 // Rules items show their weight; custom items, and items the rules give no
 // weight, take one in pounds for each unit.
-export function itemWeight(view: SheetView, item: Item): HTMLElement {
+function itemWeight(view: SheetView, item: Item): HTMLElement {
   const t = translator(view.locale),
     known = object(object(object(view.projection?.sheet["carrying"])["items"])[item.id]);
   if (item.reference && known["custom"] === false && item.weightLb === undefined)

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "5.0.0",
+  "schemaVersion": "6.2.0",
   "inputs": {
     "build": {
       "method": "rolled",
@@ -463,553 +463,51 @@
   },
   "projection": {
     "sheet": {
+      "status": "calculated",
       "abilities": {
         "CHA": {
           "base": 9,
-          "bonus": 0,
-          "cap": 20,
+          "score": 9,
           "mod": -1,
-          "score": 9
+          "bonus": 0,
+          "cap": 20
         },
         "CON": {
           "base": 14,
-          "bonus": 1,
-          "cap": 20,
+          "score": 15,
           "mod": 2,
-          "score": 15
+          "bonus": 1,
+          "cap": 20
         },
         "DEX": {
           "base": 13,
-          "bonus": 1,
-          "cap": 20,
+          "score": 14,
           "mod": 2,
-          "score": 14
+          "bonus": 1,
+          "cap": 20
         },
         "INT": {
           "base": 16,
-          "bonus": 2,
-          "cap": 20,
+          "score": 18,
           "mod": 4,
-          "score": 18
+          "bonus": 2,
+          "cap": 20
         },
         "STR": {
           "base": 10,
-          "bonus": 0,
-          "cap": 20,
+          "score": 10,
           "mod": 0,
-          "score": 10
+          "bonus": 0,
+          "cap": 20
         },
         "WIS": {
           "base": 11,
-          "bonus": 1,
-          "cap": 20,
+          "score": 12,
           "mod": 1,
-          "score": 12
+          "bonus": 1,
+          "cap": 20
         }
       },
-      "ac": {
-        "activeBonus": 1,
-        "base": "Unarmored",
-        "candidates": [
-          {
-            "id": "unarmored",
-            "label": "Unarmored",
-            "value": 12
-          }
-        ],
-        "restrictions": null,
-        "shield": 0,
-        "value": 14
-      },
-      "activations": [
-        {
-          "active": true,
-          "available": true,
-          "exclusiveGroup": null,
-          "id": "stance",
-          "key": "feat:guardian:stance",
-          "name": "Guardian Stance",
-          "resource": null,
-          "source": {
-            "id": "guardian",
-            "level": 5,
-            "type": "feat"
-          }
-        }
-      ],
-      "armorRestrictions": null,
-      "attunement": {
-        "count": 1,
-        "limit": 3,
-        "over": false
-      },
-      "bodyPlacement": [
-        {
-          "itemId": "d2e8-ring",
-          "name": "Ring of Warding",
-          "placement": "other"
-        }
-      ],
-      "carrying": {
-        "capacityLb": 150,
-        "coinWeight": false,
-        "coinsLb": 0,
-        "containers": {
-          "chest": {
-            "loadLb": 2.5,
-            "stored": true,
-            "weightless": false
-          },
-          "pack": {
-            "loadLb": 11,
-            "stored": false,
-            "weightless": false
-          }
-        },
-        "items": {
-          "0b3c-rations": {
-            "custom": false,
-            "eachLb": 2,
-            "totalLb": 10
-          },
-          "2c8d-journal": {
-            "custom": true,
-            "eachLb": 2.5,
-            "totalLb": 2.5
-          },
-          "a3f1-quarterstaff": {
-            "custom": false,
-            "eachLb": 4,
-            "totalLb": 4
-          },
-          "b7c2-dagger": {
-            "custom": false,
-            "eachLb": 1,
-            "totalLb": 2
-          },
-          "c9d4-backpack": {
-            "custom": false,
-            "eachLb": 5,
-            "totalLb": 5
-          },
-          "e5f0-potions": {
-            "custom": false,
-            "eachLb": 0.5,
-            "totalLb": 1
-          },
-          "f1a7-scroll": {
-            "custom": false,
-            "eachLb": 0,
-            "totalLb": 0
-          }
-        },
-        "itemsLb": 22,
-        "storedLb": 2.5,
-        "unknown": [
-          "d2e8-ring"
-        ],
-        "weightLb": 22,
-        "weightlessLb": 0
-      },
-      "class": {
-        "id": "wizard",
-        "kind": "class",
-        "name": "Wizard"
-      },
-      "classValues": [],
-      "classes": [
-        {
-          "classId": "wizard",
-          "hitDie": "d6",
-          "level": 5,
-          "name": "Wizard",
-          "subclass": "evoker"
-        }
-      ],
-      "concentration": {
-        "name": "Sleep",
-        "ref": "sleep",
-        "saveAbility": "CON",
-        "saveBonus": 3,
-        "saveDC": 10
-      },
-      "concentrationSaveBonus": 0,
-      "conditionEffects": {
-        "d20Adjustment": -2
-      },
-      "conditionImmunities": [],
-      "conditions": [
-        {
-          "id": "exhaustion",
-          "labelKey": "",
-          "level": 1,
-          "name": "Exhaustion",
-          "reference": {
-            "kind": "rule",
-            "id": "table-states"
-          },
-          "status": "active",
-          "summary": "Synthetic tiered condition.",
-          "terminal": false
-        }
-      ],
-      "damageImmunities": [],
-      "derived": {
-        "armorClass": 14,
-        "hitDie": "d6",
-        "initiative": 2,
-        "maxHp": 42,
-        "passivePerception": 11,
-        "proficiencyBonus": 3,
-        "speed": 30
-      },
-      "equipment": {
-        "0b3c-rations": {
-          "bodyPlacements": [],
-          "slot": "worn"
-        },
-        "2c8d-journal": {
-          "bodyPlacements": [],
-          "slot": "worn"
-        },
-        "a3f1-quarterstaff": {
-          "bodyPlacements": [],
-          "slot": "worn"
-        },
-        "b7c2-dagger": {
-          "bodyPlacements": [],
-          "slot": "worn"
-        },
-        "c9d4-backpack": {
-          "bodyPlacements": [],
-          "slot": "worn"
-        },
-        "d2e8-ring": {
-          "bodyPlacements": [
-            "other"
-          ],
-          "slot": "worn"
-        },
-        "e5f0-potions": {
-          "bodyPlacements": [],
-          "slot": "worn"
-        },
-        "f1a7-scroll": {
-          "bodyPlacements": [],
-          "slot": "worn"
-        }
-      },
-      "featIdentities": [
-        {
-          "category": "",
-          "id": "magic-initiate"
-        },
-        {
-          "category": "",
-          "id": "guardian"
-        }
-      ],
-      "feats": [
-        {
-          "count": 1,
-          "id": "magic-initiate",
-          "name": "Magic Initiate"
-        },
-        {
-          "count": 1,
-          "id": "guardian",
-          "name": "Guardian"
-        }
-      ],
-      "features": [
-        {
-          "id": "wizard-arcane-recovery",
-          "name": "Arcane Recovery",
-          "source": {
-            "id": "wizard",
-            "level": 1,
-            "type": "class"
-          }
-        },
-        {
-          "id": "wizard-scholar",
-          "name": "Scholar",
-          "source": {
-            "id": "wizard",
-            "level": 2,
-            "type": "class"
-          }
-        }
-      ],
-      "flySpeed": 0,
-      "hands": {
-        "grip": "two",
-        "main": {
-          "active": true,
-          "itemId": "a3f1-quarterstaff",
-          "name": "Quarterstaff",
-          "reference": {
-            "kind": "weapon",
-            "id": "quarterstaff"
-          }
-        },
-        "off": {
-          "active": false,
-          "itemId": "",
-          "name": ""
-        },
-        "restoreReason": "",
-        "suspendedOff": {
-          "active": false,
-          "itemId": "b7c2-dagger",
-          "name": "Dagger",
-          "reference": {
-            "kind": "weapon",
-            "id": "dagger"
-          }
-        }
-      },
-      "hp": {
-        "breakdown": {
-          "conMod": 2,
-          "conTotal": 10,
-          "dice": 22,
-          "level": 5,
-          "miscPerLevel": 1,
-          "miscTotal": 5
-        },
-        "levels": [
-          {
-            "bonus": 1,
-            "classId": "wizard",
-            "constitution": 2,
-            "die": 6,
-            "gained": 9,
-            "levelId": "4d1f6c2a-level-1",
-            "method": "first level maximum",
-            "minimum": 1,
-            "result": 6
-          },
-          {
-            "bonus": 1,
-            "classId": "wizard",
-            "constitution": 2,
-            "die": 6,
-            "gained": 8,
-            "levelId": "8b0e3f71-level-2",
-            "method": "recorded roll",
-            "minimum": 1,
-            "result": 5
-          },
-          {
-            "bonus": 1,
-            "classId": "wizard",
-            "constitution": 2,
-            "die": 6,
-            "gained": 6,
-            "levelId": "c2a95d40-level-3",
-            "method": "recorded roll",
-            "minimum": 1,
-            "result": 3
-          },
-          {
-            "bonus": 1,
-            "classId": "wizard",
-            "constitution": 2,
-            "die": 6,
-            "gained": 9,
-            "levelId": "f7e21b9c-level-4",
-            "method": "recorded roll",
-            "minimum": 1,
-            "result": 6
-          },
-          {
-            "bonus": 1,
-            "classId": "wizard",
-            "constitution": 2,
-            "die": 6,
-            "gained": 7,
-            "levelId": "1a6d8e33-level-5",
-            "method": "recorded roll",
-            "minimum": 1,
-            "result": 4
-          }
-        ],
-        "max": 42
-      },
-      "inspiration": true,
-      "languages": [
-        "giant"
-      ],
-      "passives": {
-        "perception": 11
-      },
-      "proficiencies": {
-        "armor": [],
-        "languages": [
-          "giant"
-        ],
-        "saves": {
-          "CHA": false,
-          "CON": false,
-          "DEX": false,
-          "INT": true,
-          "STR": false,
-          "WIS": true
-        },
-        "skills": {
-          "acrobatics": "none",
-          "animalHandling": "none",
-          "arcana": "none",
-          "athletics": "none",
-          "deception": "none",
-          "history": "none",
-          "insight": "none",
-          "intimidation": "none",
-          "investigation": "none",
-          "medicine": "none",
-          "nature": "none",
-          "perception": "none",
-          "performance": "none",
-          "persuasion": "none",
-          "religion": "none",
-          "sleightOfHand": "none",
-          "stealth": "none",
-          "survival": "none"
-        },
-        "tools": [],
-        "weapons": []
-      },
-      "quickUse": [
-        {
-          "available": true,
-          "itemId": "e5f0-potions",
-          "location": "carried",
-          "name": "Potion of Healing",
-          "quantity": 2,
-          "reason": "",
-          "reference": {
-            "kind": "gear",
-            "id": "potion-of-healing"
-          }
-        }
-      ],
-      "resistances": [
-        "poison",
-        "fire"
-      ],
-      "resources": [
-        {
-          "key": "guardian-pool",
-          "kind": "pool",
-          "max": 2,
-          "name": "Guardian Pool",
-          "recharge": [
-            {
-              "amount": "full",
-              "on": "short"
-            }
-          ],
-          "remaining": 2,
-          "source": {
-            "id": "guardian",
-            "level": 5,
-            "type": "feat"
-          },
-          "spent": 0
-        },
-        {
-          "die": "d6",
-          "key": "hit-dice-d6",
-          "kind": "hitdice",
-          "max": 5,
-          "name": "Hit Dice (d6)",
-          "recharge": [
-            {
-              "amount": "full",
-              "on": "long"
-            }
-          ],
-          "remaining": 4,
-          "source": {
-            "type": "class"
-          },
-          "spent": 1
-        },
-        {
-          "key": "slot-1",
-          "kind": "slot",
-          "level": 1,
-          "max": 4,
-          "name": "Spell Slots (1st)",
-          "recharge": [
-            {
-              "amount": "full",
-              "on": "long"
-            }
-          ],
-          "remaining": 3,
-          "source": {
-            "type": "spellcasting"
-          },
-          "spent": 1
-        },
-        {
-          "key": "slot-2",
-          "kind": "slot",
-          "level": 2,
-          "max": 3,
-          "name": "Spell Slots (2nd)",
-          "recharge": [
-            {
-              "amount": "full",
-              "on": "long"
-            }
-          ],
-          "remaining": 3,
-          "source": {
-            "type": "spellcasting"
-          },
-          "spent": 0
-        },
-        {
-          "key": "slot-3",
-          "kind": "slot",
-          "level": 3,
-          "max": 2,
-          "name": "Spell Slots (3rd)",
-          "recharge": [
-            {
-              "amount": "full",
-              "on": "long"
-            }
-          ],
-          "remaining": 2,
-          "source": {
-            "type": "spellcasting"
-          },
-          "spent": 0
-        },
-        {
-          "key": "charge:feat:magic-initiate:mi-spell",
-          "kind": "charge",
-          "max": 1,
-          "name": "Sleep (free cast)",
-          "recharge": [
-            {
-              "amount": "full",
-              "on": "long"
-            }
-          ],
-          "remaining": 0,
-          "source": {
-            "id": "magic-initiate",
-            "level": 5,
-            "type": "feat"
-          },
-          "spent": 1
-        }
-      ],
       "saves": {
         "CHA": {
           "mod": -1,
@@ -1042,312 +540,814 @@
           "total": 4
         }
       },
-      "senses": {
-        "darkvision": 120
-      },
       "skills": {
         "acrobatics": {
           "ability": "DEX",
-          "expertise": false,
           "mod": 2,
           "proficient": false,
+          "expertise": false,
           "total": 2
         },
         "animalHandling": {
           "ability": "WIS",
-          "expertise": false,
           "mod": 1,
           "proficient": false,
+          "expertise": false,
           "total": 1
         },
         "arcana": {
           "ability": "INT",
-          "expertise": false,
           "mod": 4,
           "proficient": false,
+          "expertise": false,
           "total": 4
         },
         "athletics": {
           "ability": "STR",
-          "expertise": false,
           "mod": 0,
           "proficient": false,
+          "expertise": false,
           "total": 0
         },
         "deception": {
           "ability": "CHA",
-          "expertise": false,
           "mod": -1,
           "proficient": false,
+          "expertise": false,
           "total": -1
         },
         "history": {
           "ability": "INT",
-          "expertise": false,
           "mod": 4,
           "proficient": false,
+          "expertise": false,
           "total": 4
         },
         "insight": {
           "ability": "WIS",
-          "expertise": false,
           "mod": 1,
           "proficient": false,
+          "expertise": false,
           "total": 1
         },
         "intimidation": {
           "ability": "CHA",
-          "expertise": false,
           "mod": -1,
           "proficient": false,
+          "expertise": false,
           "total": -1
         },
         "investigation": {
           "ability": "INT",
-          "expertise": false,
           "mod": 4,
           "proficient": false,
+          "expertise": false,
           "total": 4
         },
         "medicine": {
           "ability": "WIS",
-          "expertise": false,
           "mod": 1,
           "proficient": false,
+          "expertise": false,
           "total": 1
         },
         "nature": {
           "ability": "INT",
-          "expertise": false,
           "mod": 4,
           "proficient": false,
+          "expertise": false,
           "total": 4
         },
         "perception": {
           "ability": "WIS",
-          "expertise": false,
           "mod": 1,
           "proficient": false,
+          "expertise": false,
           "total": 1
         },
         "performance": {
           "ability": "CHA",
-          "expertise": false,
           "mod": -1,
           "proficient": false,
+          "expertise": false,
           "total": -1
         },
         "persuasion": {
           "ability": "CHA",
-          "expertise": false,
           "mod": -1,
           "proficient": false,
+          "expertise": false,
           "total": -1
         },
         "religion": {
           "ability": "INT",
-          "expertise": false,
           "mod": 4,
           "proficient": false,
+          "expertise": false,
           "total": 4
         },
         "sleightOfHand": {
           "ability": "DEX",
-          "expertise": false,
           "mod": 2,
           "proficient": false,
+          "expertise": false,
           "total": 2
         },
         "stealth": {
           "ability": "DEX",
-          "expertise": false,
           "mod": 2,
           "proficient": false,
+          "expertise": false,
           "total": 2
         },
         "survival": {
           "ability": "WIS",
-          "expertise": false,
           "mod": 1,
           "proficient": false,
+          "expertise": false,
           "total": 1
         }
       },
+      "derived": {
+        "armorClass": 14,
+        "hitDie": "d6",
+        "initiative": 2,
+        "maxHp": 42,
+        "passivePerception": 11,
+        "proficiencyBonus": 3,
+        "speed": 30
+      },
+      "proficiencies": {
+        "saves": {
+          "CHA": false,
+          "CON": false,
+          "DEX": false,
+          "INT": true,
+          "STR": false,
+          "WIS": true
+        },
+        "skills": {
+          "acrobatics": "none",
+          "animalHandling": "none",
+          "arcana": "none",
+          "athletics": "none",
+          "deception": "none",
+          "history": "none",
+          "insight": "none",
+          "intimidation": "none",
+          "investigation": "none",
+          "medicine": "none",
+          "nature": "none",
+          "perception": "none",
+          "performance": "none",
+          "persuasion": "none",
+          "religion": "none",
+          "sleightOfHand": "none",
+          "stealth": "none",
+          "survival": "none"
+        },
+        "armor": [],
+        "weapons": [],
+        "tools": [],
+        "languages": [
+          "giant"
+        ]
+      },
+      "totalLevel": 5,
+      "class": {
+        "id": "wizard",
+        "name": "Wizard",
+        "kind": "class"
+      },
       "species": {
         "id": "dwarf",
-        "kind": "species",
-        "name": "Dwarf"
+        "name": "Dwarf",
+        "kind": "species"
       },
+      "classes": [
+        {
+          "classId": "wizard",
+          "name": "Wizard",
+          "level": 5,
+          "subclass": "evoker",
+          "hitDie": "d6"
+        }
+      ],
+      "classValues": [],
+      "features": [
+        {
+          "id": "wizard-arcane-recovery",
+          "name": "Arcane Recovery",
+          "source": {
+            "type": "class",
+            "id": "wizard",
+            "level": 1
+          }
+        },
+        {
+          "id": "wizard-scholar",
+          "name": "Scholar",
+          "source": {
+            "type": "class",
+            "id": "wizard",
+            "level": 2
+          }
+        }
+      ],
+      "feats": [
+        {
+          "id": "magic-initiate",
+          "name": "Magic Initiate",
+          "count": 1
+        },
+        {
+          "id": "guardian",
+          "name": "Guardian",
+          "count": 1
+        }
+      ],
+      "featIdentities": [
+        {
+          "id": "magic-initiate",
+          "category": ""
+        },
+        {
+          "id": "guardian",
+          "category": ""
+        }
+      ],
+      "hp": {
+        "max": 42,
+        "breakdown": {
+          "dice": 22,
+          "conMod": 2,
+          "conTotal": 10,
+          "miscPerLevel": 1,
+          "miscTotal": 5,
+          "level": 5
+        },
+        "levels": [
+          {
+            "levelId": "4d1f6c2a-level-1",
+            "classId": "wizard",
+            "die": 6,
+            "result": 6,
+            "method": "first level maximum",
+            "constitution": 2,
+            "minimum": 1,
+            "bonus": 1,
+            "gained": 9
+          },
+          {
+            "levelId": "8b0e3f71-level-2",
+            "classId": "wizard",
+            "die": 6,
+            "result": 5,
+            "method": "recorded roll",
+            "constitution": 2,
+            "minimum": 1,
+            "bonus": 1,
+            "gained": 8
+          },
+          {
+            "levelId": "c2a95d40-level-3",
+            "classId": "wizard",
+            "die": 6,
+            "result": 3,
+            "method": "recorded roll",
+            "constitution": 2,
+            "minimum": 1,
+            "bonus": 1,
+            "gained": 6
+          },
+          {
+            "levelId": "f7e21b9c-level-4",
+            "classId": "wizard",
+            "die": 6,
+            "result": 6,
+            "method": "recorded roll",
+            "constitution": 2,
+            "minimum": 1,
+            "bonus": 1,
+            "gained": 9
+          },
+          {
+            "levelId": "1a6d8e33-level-5",
+            "classId": "wizard",
+            "die": 6,
+            "result": 4,
+            "method": "recorded roll",
+            "constitution": 2,
+            "minimum": 1,
+            "bonus": 1,
+            "gained": 7
+          }
+        ]
+      },
+      "ac": {
+        "value": 14,
+        "base": "Unarmored",
+        "shield": 0,
+        "candidates": [
+          {
+            "id": "unarmored",
+            "label": "Unarmored",
+            "value": 12
+          }
+        ],
+        "restrictions": null,
+        "activeBonus": 1
+      },
+      "armorRestrictions": null,
       "speed": 30,
+      "flySpeed": 0,
       "speedBonuses": [],
+      "senses": {
+        "darkvision": 120
+      },
+      "passives": {
+        "perception": 11
+      },
+      "languages": [
+        "giant"
+      ],
+      "resistances": [
+        "poison",
+        "fire"
+      ],
+      "damageImmunities": [],
+      "conditionImmunities": [],
+      "concentrationSaveBonus": 0,
+      "activations": [
+        {
+          "key": "feat:guardian:stance",
+          "id": "stance",
+          "name": "Guardian Stance",
+          "source": {
+            "type": "feat",
+            "id": "guardian",
+            "level": 5
+          },
+          "resource": null,
+          "exclusiveGroup": null,
+          "active": true,
+          "available": true
+        }
+      ],
       "spellcasting": {
-        "casterLevel": 5,
-        "castingAbilityChoices": [],
-        "granted": [
-          {
-            "alwaysPrepared": true,
-            "castAtLevel": null,
-            "castingAbility": null,
-            "free": null,
-            "level": 0,
-            "name": "Message",
-            "ref": "message",
-            "school": "Transmutation",
-            "source": {
-              "id": "magic-initiate",
-              "level": 5,
-              "type": "feat"
-            }
-          },
-          {
-            "alwaysPrepared": true,
-            "castAtLevel": null,
-            "castingAbility": null,
-            "free": null,
-            "level": 0,
-            "name": "Light",
-            "ref": "light",
-            "school": "Evocation",
-            "source": {
-              "id": "magic-initiate",
-              "level": 5,
-              "type": "feat"
-            }
-          },
-          {
-            "alwaysPrepared": true,
-            "castAtLevel": null,
-            "castingAbility": null,
-            "free": "1/long",
-            "level": 1,
-            "name": "Sleep",
-            "ref": "sleep",
-            "resourceKey": "charge:feat:magic-initiate:mi-spell",
-            "school": "Enchantment",
-            "source": {
-              "id": "magic-initiate",
-              "level": 5,
-              "type": "feat"
-            }
-          }
-        ],
-        "pendingChoices": [
-          {
-            "alwaysPrepared": true,
-            "choose": 2,
-            "default": null,
-            "from": {
-              "class": [
-                "wizard"
-              ]
-            },
-            "key": "feat:magic-initiate:mi-cantrips",
-            "maxSpellLevel": null,
-            "picked": [
-              "message",
-              "light"
-            ],
-            "source": {
-              "id": "magic-initiate",
-              "level": 5,
-              "type": "feat"
-            },
-            "spellLevel": 0
-          },
-          {
-            "alwaysPrepared": true,
-            "choose": 1,
-            "default": null,
-            "free": "1/long",
-            "from": {
-              "class": [
-                "wizard"
-              ]
-            },
-            "key": "feat:magic-initiate:mi-spell",
-            "maxSpellLevel": null,
-            "picked": [
-              "sleep"
-            ],
-            "source": {
-              "id": "magic-initiate",
-              "level": 5,
-              "type": "feat"
-            },
-            "spellLevel": 1
-          }
-        ],
         "perClass": [
           {
-            "ability": "INT",
-            "cantripsKnown": 4,
             "classId": "wizard",
-            "expandedSpellIds": [],
             "level": 5,
-            "maxSpellLevel": 3,
-            "pact": null,
-            "preparedCount": 9,
-            "preparedLimit": 9,
+            "ability": "INT",
+            "type": "full",
             "prepares": "spellbook",
             "ritual": true,
+            "spellListClassId": "wizard",
             "saveDC": 15,
             "spellAttack": 7,
-            "spellListClassId": "wizard",
-            "spellbookCapacity": 15,
+            "preparedLimit": 9,
+            "preparedCount": 9,
+            "cantripsKnown": 4,
             "spellbookKnown": 14,
-            "type": "full"
+            "spellbookCapacity": 15,
+            "maxSpellLevel": 3,
+            "pact": null,
+            "expandedSpellIds": []
           }
         ],
+        "casterLevel": 5,
         "slots": [
           4,
           3,
           2
-        ]
+        ],
+        "granted": [
+          {
+            "ref": "message",
+            "name": "Message",
+            "level": 0,
+            "school": "Transmutation",
+            "source": {
+              "type": "feat",
+              "id": "magic-initiate",
+              "level": 5
+            },
+            "alwaysPrepared": true,
+            "free": null,
+            "castingAbility": null,
+            "castAtLevel": null
+          },
+          {
+            "ref": "light",
+            "name": "Light",
+            "level": 0,
+            "school": "Evocation",
+            "source": {
+              "type": "feat",
+              "id": "magic-initiate",
+              "level": 5
+            },
+            "alwaysPrepared": true,
+            "free": null,
+            "castingAbility": null,
+            "castAtLevel": null
+          },
+          {
+            "ref": "sleep",
+            "name": "Sleep",
+            "level": 1,
+            "school": "Enchantment",
+            "source": {
+              "type": "feat",
+              "id": "magic-initiate",
+              "level": 5
+            },
+            "alwaysPrepared": true,
+            "free": "1/long",
+            "castingAbility": null,
+            "castAtLevel": null,
+            "resourceKey": "charge:feat:magic-initiate:mi-spell"
+          }
+        ],
+        "pendingChoices": [
+          {
+            "key": "feat:magic-initiate:mi-cantrips",
+            "source": {
+              "type": "feat",
+              "id": "magic-initiate",
+              "level": 5
+            },
+            "choose": 2,
+            "spellLevel": 0,
+            "maxSpellLevel": null,
+            "from": {
+              "class": [
+                "wizard"
+              ]
+            },
+            "default": null,
+            "alwaysPrepared": true,
+            "picked": [
+              "message",
+              "light"
+            ]
+          },
+          {
+            "key": "feat:magic-initiate:mi-spell",
+            "source": {
+              "type": "feat",
+              "id": "magic-initiate",
+              "level": 5
+            },
+            "choose": 1,
+            "spellLevel": 1,
+            "maxSpellLevel": null,
+            "from": {
+              "class": [
+                "wizard"
+              ]
+            },
+            "default": null,
+            "alwaysPrepared": true,
+            "picked": [
+              "sleep"
+            ],
+            "free": "1/long"
+          }
+        ],
+        "castingAbilityChoices": []
       },
+      "weaponMastery": {
+        "slots": 0,
+        "chosen": []
+      },
+      "weapons": [
+        {
+          "ref": "quarterstaff",
+          "name": "Quarterstaff",
+          "attackBonus": 0,
+          "ability": "STR",
+          "damage": "1d8",
+          "versatileDamage": "1d8",
+          "damageType": "bludgeoning",
+          "properties": [
+            "versatile"
+          ],
+          "mastery": "Topple",
+          "masteryActive": false,
+          "proficient": false,
+          "itemId": "a3f1-quarterstaff",
+          "grip": "two"
+        }
+      ],
+      "attunement": {
+        "count": 1,
+        "limit": 3,
+        "over": false
+      },
+      "resources": [
+        {
+          "key": "guardian-pool",
+          "name": "Guardian Pool",
+          "max": 2,
+          "kind": "pool",
+          "recharge": [
+            {
+              "on": "short",
+              "amount": "full"
+            }
+          ],
+          "source": {
+            "type": "feat",
+            "id": "guardian",
+            "level": 5
+          },
+          "spent": 0,
+          "remaining": 2
+        },
+        {
+          "key": "hit-dice-d6",
+          "name": "Hit Dice (d6)",
+          "max": 5,
+          "kind": "hitdice",
+          "die": "d6",
+          "recharge": [
+            {
+              "on": "long",
+              "amount": "full"
+            }
+          ],
+          "source": {
+            "type": "class"
+          },
+          "spent": 1,
+          "remaining": 4
+        },
+        {
+          "key": "slot-1",
+          "name": "Spell Slots (1st)",
+          "max": 4,
+          "kind": "slot",
+          "level": 1,
+          "recharge": [
+            {
+              "on": "long",
+              "amount": "full"
+            }
+          ],
+          "source": {
+            "type": "spellcasting"
+          },
+          "spent": 1,
+          "remaining": 3
+        },
+        {
+          "key": "slot-2",
+          "name": "Spell Slots (2nd)",
+          "max": 3,
+          "kind": "slot",
+          "level": 2,
+          "recharge": [
+            {
+              "on": "long",
+              "amount": "full"
+            }
+          ],
+          "source": {
+            "type": "spellcasting"
+          },
+          "spent": 0,
+          "remaining": 3
+        },
+        {
+          "key": "slot-3",
+          "name": "Spell Slots (3rd)",
+          "max": 2,
+          "kind": "slot",
+          "level": 3,
+          "recharge": [
+            {
+              "on": "long",
+              "amount": "full"
+            }
+          ],
+          "source": {
+            "type": "spellcasting"
+          },
+          "spent": 0,
+          "remaining": 2
+        },
+        {
+          "key": "charge:feat:magic-initiate:mi-spell",
+          "name": "Sleep (free cast)",
+          "max": 1,
+          "kind": "charge",
+          "recharge": [
+            {
+              "on": "long",
+              "amount": "full"
+            }
+          ],
+          "source": {
+            "type": "feat",
+            "id": "magic-initiate",
+            "level": 5
+          },
+          "spent": 1,
+          "remaining": 0
+        }
+      ],
+      "inspiration": true,
+      "hands": {
+        "main": {
+          "itemId": "a3f1-quarterstaff",
+          "name": "Quarterstaff",
+          "reference": {
+            "kind": "weapon",
+            "id": "quarterstaff"
+          },
+          "active": true
+        },
+        "off": {
+          "itemId": "",
+          "name": "",
+          "active": false
+        },
+        "grip": "two",
+        "suspendedOff": {
+          "itemId": "b7c2-dagger",
+          "name": "Dagger",
+          "reference": {
+            "kind": "weapon",
+            "id": "dagger"
+          },
+          "active": false
+        }
+      },
+      "quickUse": [
+        {
+          "itemId": "e5f0-potions",
+          "name": "Potion of Healing",
+          "quantity": 2,
+          "location": "carried",
+          "reference": {
+            "kind": "gear",
+            "id": "potion-of-healing"
+          },
+          "available": true,
+          "reason": ""
+        }
+      ],
+      "activeItems": [],
       "storage": {
         "containers": [
           {
             "id": "pack",
+            "name": "Backpack",
             "itemIds": [
               "e5f0-potions",
               "f1a7-scroll",
               "0b3c-rations"
-            ],
-            "name": "Backpack"
+            ]
           },
           {
             "id": "chest",
+            "name": "Chest at the Lantern Inn",
             "itemIds": [
               "2c8d-journal"
-            ],
-            "name": "Chest at the Lantern Inn"
+            ]
           }
         ]
       },
-      "totalLevel": 5,
-      "weaponMastery": {
-        "chosen": [],
-        "slots": 0
-      },
-      "weapons": [
+      "bodyPlacement": [
         {
-          "ability": "STR",
-          "attackBonus": 0,
-          "damage": "1d8",
-          "damageType": "bludgeoning",
-          "grip": "two",
-          "itemId": "a3f1-quarterstaff",
-          "mastery": "Topple",
-          "masteryActive": false,
-          "name": "Quarterstaff",
-          "proficient": false,
-          "properties": [
-            "versatile"
-          ],
-          "ref": "quarterstaff",
-          "versatileDamage": "1d8"
+          "itemId": "d2e8-ring",
+          "name": "Ring of Warding",
+          "placement": "other"
         }
-      ]
+      ],
+      "conditions": [
+        {
+          "id": "exhaustion",
+          "level": 1,
+          "name": "Exhaustion",
+          "summary": "Synthetic tiered condition.",
+          "status": "active",
+          "reference": {
+            "kind": "rule",
+            "id": "table-states"
+          },
+          "terminal": false
+        }
+      ],
+      "conditionEffects": {
+        "d20Adjustment": -2
+      },
+      "equipment": {
+        "0b3c-rations": {
+          "slot": "worn",
+          "bodyPlacements": []
+        },
+        "2c8d-journal": {
+          "slot": "worn",
+          "bodyPlacements": []
+        },
+        "a3f1-quarterstaff": {
+          "slot": "worn",
+          "bodyPlacements": []
+        },
+        "b7c2-dagger": {
+          "slot": "worn",
+          "bodyPlacements": []
+        },
+        "c9d4-backpack": {
+          "slot": "worn",
+          "bodyPlacements": []
+        },
+        "d2e8-ring": {
+          "slot": "worn",
+          "bodyPlacements": [
+            "other"
+          ]
+        },
+        "e5f0-potions": {
+          "slot": "worn",
+          "bodyPlacements": []
+        },
+        "f1a7-scroll": {
+          "slot": "worn",
+          "bodyPlacements": []
+        }
+      },
+      "carrying": {
+        "capacityLb": 150,
+        "weightLb": 22,
+        "itemsLb": 22,
+        "coinsLb": 0,
+        "storedLb": 2.5,
+        "weightlessLb": 0,
+        "coinWeight": false,
+        "items": {
+          "0b3c-rations": {
+            "eachLb": 2,
+            "totalLb": 10,
+            "custom": false
+          },
+          "2c8d-journal": {
+            "eachLb": 2.5,
+            "totalLb": 2.5,
+            "custom": true
+          },
+          "a3f1-quarterstaff": {
+            "eachLb": 4,
+            "totalLb": 4,
+            "custom": false
+          },
+          "b7c2-dagger": {
+            "eachLb": 1,
+            "totalLb": 2,
+            "custom": false
+          },
+          "c9d4-backpack": {
+            "eachLb": 5,
+            "totalLb": 5,
+            "custom": false
+          },
+          "e5f0-potions": {
+            "eachLb": 0.5,
+            "totalLb": 1,
+            "custom": false
+          },
+          "f1a7-scroll": {
+            "eachLb": 0,
+            "totalLb": 0,
+            "custom": false
+          }
+        },
+        "containers": {
+          "chest": {
+            "loadLb": 2.5,
+            "weightless": false,
+            "stored": true
+          },
+          "pack": {
+            "loadLb": 11,
+            "weightless": false,
+            "stored": false
+          }
+        },
+        "unknown": [
+          "d2e8-ring"
+        ]
+      },
+      "concentration": {
+        "ref": "sleep",
+        "name": "Sleep",
+        "saveAbility": "CON",
+        "saveBonus": 3,
+        "saveDC": 10
+      }
     },
     "explanations": {
       "abilities.CHA.base": {
@@ -1986,111 +1986,111 @@
             "label": "Inventory",
             "value": [
               {
+                "acquisition": "Starting equipment",
+                "attuned": false,
                 "id": "a3f1-quarterstaff",
-                "reference": {
-                  "kind": "weapon",
-                  "id": "quarterstaff"
-                },
+                "location": "equipped",
                 "name": "Quarterstaff",
+                "notes": "Carved with the names of former teachers.",
                 "quantity": 1,
-                "location": "equipped",
-                "attuned": false,
-                "acquisition": "Starting equipment",
-                "notes": "Carved with the names of former teachers."
+                "reference": {
+                  "id": "quarterstaff",
+                  "kind": "weapon"
+                }
               },
               {
+                "acquisition": "Starting equipment",
+                "attuned": false,
                 "id": "b7c2-dagger",
-                "reference": {
-                  "kind": "weapon",
-                  "id": "dagger"
-                },
+                "location": "carried",
                 "name": "Dagger",
+                "notes": "",
                 "quantity": 2,
-                "location": "carried",
-                "attuned": false,
-                "acquisition": "Starting equipment",
-                "notes": ""
+                "reference": {
+                  "id": "dagger",
+                  "kind": "weapon"
+                }
               },
               {
+                "acquisition": "Starting equipment",
+                "attuned": false,
                 "id": "c9d4-backpack",
-                "reference": {
-                  "kind": "gear",
-                  "id": "backpack"
-                },
+                "location": "equipped",
                 "name": "Backpack",
+                "notes": "",
                 "quantity": 1,
-                "location": "equipped",
-                "attuned": false,
-                "acquisition": "Starting equipment",
-                "notes": ""
+                "reference": {
+                  "id": "backpack",
+                  "kind": "gear"
+                }
               },
               {
-                "id": "d2e8-ring",
-                "bodyPlacement": "other",
-                "reference": {
-                  "kind": "magic-item",
-                  "id": "ring-of-warding"
-                },
-                "name": "Ring of Warding",
-                "quantity": 1,
-                "location": "equipped",
-                "attuned": true,
                 "acquisition": "Reward from the harbour guild",
+                "attuned": true,
+                "bodyPlacement": "other",
                 "grantId": "grant-7c1e9a2b-guardian",
-                "notes": "Warm to the touch near undead."
-              },
-              {
-                "id": "e5f0-potions",
-                "containerId": "pack",
-                "reference": {
-                  "kind": "gear",
-                  "id": "potion-of-healing"
-                },
-                "name": "Potion of Healing",
-                "quantity": 2,
-                "location": "carried",
-                "attuned": false,
-                "acquisition": "Bought in Westgate",
-                "notes": ""
-              },
-              {
-                "id": "f1a7-scroll",
-                "containerId": "pack",
-                "reference": {
-                  "kind": "gear",
-                  "id": "spell-scroll"
-                },
-                "spellId": "haste",
-                "name": "Spell Scroll (Haste)",
-                "quantity": 0,
-                "location": "carried",
-                "attuned": false,
-                "acquisition": "Looted from the cult archive",
-                "notes": "Copy before the next long journey."
-              },
-              {
-                "id": "0b3c-rations",
-                "containerId": "pack",
-                "reference": {
-                  "kind": "gear",
-                  "id": "rations"
-                },
-                "name": "Rations",
-                "quantity": 5,
-                "location": "carried",
-                "attuned": false,
-                "acquisition": "Bought in Westgate",
-                "notes": ""
-              },
-              {
-                "id": "2c8d-journal",
-                "containerId": "chest",
-                "name": "Research journal",
+                "id": "d2e8-ring",
+                "location": "equipped",
+                "name": "Ring of Warding",
+                "notes": "Warm to the touch near undead.",
                 "quantity": 1,
-                "location": "stored",
+                "reference": {
+                  "id": "ring-of-warding",
+                  "kind": "magic-item"
+                }
+              },
+              {
+                "acquisition": "Bought in Westgate",
                 "attuned": false,
+                "containerId": "pack",
+                "id": "e5f0-potions",
+                "location": "carried",
+                "name": "Potion of Healing",
+                "notes": "",
+                "quantity": 2,
+                "reference": {
+                  "id": "potion-of-healing",
+                  "kind": "gear"
+                }
+              },
+              {
+                "acquisition": "Looted from the cult archive",
+                "attuned": false,
+                "containerId": "pack",
+                "id": "f1a7-scroll",
+                "location": "carried",
+                "name": "Spell Scroll (Haste)",
+                "notes": "Copy before the next long journey.",
+                "quantity": 0,
+                "reference": {
+                  "id": "spell-scroll",
+                  "kind": "gear"
+                },
+                "spellId": "haste"
+              },
+              {
+                "acquisition": "Bought in Westgate",
+                "attuned": false,
+                "containerId": "pack",
+                "id": "0b3c-rations",
+                "location": "carried",
+                "name": "Rations",
+                "notes": "",
+                "quantity": 5,
+                "reference": {
+                  "id": "rations",
+                  "kind": "gear"
+                }
+              },
+              {
                 "acquisition": "Written by the character",
+                "attuned": false,
+                "containerId": "chest",
+                "id": "2c8d-journal",
+                "location": "stored",
+                "name": "Research journal",
                 "notes": "Notes on the sealed vault beneath the observatory.",
+                "quantity": 1,
                 "weightLb": 2.5
               }
             ]
@@ -2382,8 +2382,8 @@
             "level": 1,
             "name": "Exhaustion",
             "reference": {
-              "kind": "rule",
-              "id": "table-states"
+              "id": "table-states",
+              "kind": "rule"
             },
             "status": "active",
             "summary": "Synthetic tiered condition.",
@@ -2975,8 +2975,8 @@
             "itemId": "a3f1-quarterstaff",
             "name": "Quarterstaff",
             "reference": {
-              "kind": "weapon",
-              "id": "quarterstaff"
+              "id": "quarterstaff",
+              "kind": "weapon"
             }
           },
           "off": {
@@ -2990,8 +2990,8 @@
             "itemId": "b7c2-dagger",
             "name": "Dagger",
             "reference": {
-              "kind": "weapon",
-              "id": "dagger"
+              "id": "dagger",
+              "kind": "weapon"
             }
           }
         },
@@ -3605,8 +3605,8 @@
             "quantity": 2,
             "reason": "",
             "reference": {
-              "kind": "gear",
-              "id": "potion-of-healing"
+              "id": "potion-of-healing",
+              "kind": "gear"
             }
           }
         ],
@@ -7196,13 +7196,13 @@
     "engineVersion": "5.0.0",
     "engineGeneration": "9c4e1b7a3f5d2086e1c9b4a7d3f6e2058b1a9c7e4d2f6083a5b7c9e1d4f2a6b8",
     "identity": {
+      "contentRevision": "content-12",
+      "edition": "2024",
       "providerAddonId": "synthetic-rules",
       "providerContractVersion": "3.0.0",
       "providerGeneration": "4f2c8a61d9b3e7051a6c2f8d4b9e1a7c3d5f0b2e8a4c6d1f9b7e3a5c2d8f0a6b",
-      "contentRevision": "content-12",
       "rulesetId": "synthetic-dnd-2024",
-      "rulesetVersion": 2,
-      "edition": "2024"
+      "rulesetVersion": 2
     }
   },
   "operationId": "3f8a2c1e-7b4d-4e9a-b6c0-5d1f2e8a9b74"

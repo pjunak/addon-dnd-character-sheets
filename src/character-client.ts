@@ -166,11 +166,11 @@ export async function connectCharacter(context: AddonContext): Promise<Character
 }
 
 const transferLimit = 1000000;
+const exportFormat = { format: "dnd-character.v5", schemaVersion: "6.2.0" };
 export function exportCharacter(state: State): string {
   const body = JSON.stringify(
     {
-      format: "dnd-character.v5",
-      schemaVersion: "6.2.0",
+      ...exportFormat,
       inputs: state.inputs,
       savedRules: state.rules,
       savedProjection: state.projection,
@@ -182,27 +182,23 @@ export function exportCharacter(state: State): string {
     throw new Error("This character exceeds the transfer limit.");
   return body;
 }
-// Each export format the import still reads. Their inputs have one shape, so
-// an older export imports like a current one; the import recomputes the rest.
-const exportFormats: Record<string, string> = {
-  "dnd-character.v2": "5.0.0",
-  "dnd-character.v3": "6.0.0",
-  "dnd-character.v4": "6.1.0",
-  "dnd-character.v5": "6.2.0",
-};
 export function parseCharacter(body: string): Inputs {
   if (new TextEncoder().encode(body).length > transferLimit)
     throw new Error("This character file exceeds the import limit.");
   const envelope = object(JSON.parse(body));
   if (
-    exportFormats[String(envelope["format"])] !== envelope["schemaVersion"] ||
+    envelope["format"] !== exportFormat.format ||
+    envelope["schemaVersion"] !== exportFormat.schemaVersion ||
     Object.keys(envelope).some(
       (key) =>
         !["format", "schemaVersion", "inputs", "savedRules", "savedProjection"].includes(key),
     )
   )
     throw new Error("Choose a current character export.");
-  const input = object(envelope["inputs"]);
+  return parseInputs(envelope["inputs"]);
+}
+export function parseInputs(value: unknown): Inputs {
+  const input = object(value);
   if (!input["build"] || !input["play"] || !Array.isArray(input["grants"]))
     throw new Error("The character export is incomplete.");
   if (new TextEncoder().encode(JSON.stringify(input)).length > maxRequestBytes)

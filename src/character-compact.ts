@@ -104,7 +104,7 @@ function withTag(target: HTMLElement, tag: HTMLElement | undefined): HTMLElement
 
 // Buttons that open a floating window carry the window mark.
 function opens(control: HTMLButtonElement): HTMLButtonElement {
-  control.append(uiIcon("expand", "dsc-opens", "⤢"));
+  control.append(uiIcon("expand", "dsc-opens"));
   return control;
 }
 
@@ -246,7 +246,7 @@ function inspiration(view: SheetView): HTMLElement {
     view.refresh();
   });
   const active = view.input.play.inspiration === true;
-  const star = uiIcon(active ? "star-filled" : "star", "dsc-star", active ? "★" : "☆");
+  const star = uiIcon(active ? "star-filled" : "star", "dsc-star");
   root.append(toggle, styled("span", "dsc-stat-label", t("Inspiration")), star);
   return root;
 }
@@ -262,7 +262,7 @@ export function concentrationChip(view: SheetView): HTMLElement | undefined {
     chip = styled(
       "span",
       "dsc-chip dsc-concentration",
-      uiIcon("concentration", "dsc-chip-icon", "◈"),
+      uiIcon("concentration", "dsc-chip-icon"),
       rule(name, { kind: "spell", id: ref }, undefined, undefined, view.projection),
     ),
     endedBy = text(concentration["endedBy"]),
@@ -285,7 +285,7 @@ export function concentrationChip(view: SheetView): HTMLElement | undefined {
       !view.canPlay,
       "concentration/keep",
     );
-    kept.append(uiIcon("check", "", "✓"));
+    kept.append(uiIcon("check"));
     kept.className = "dsc-glyph";
     kept.setAttribute("aria-label", t("Kept concentration on {0}", [name]));
     chip.append(marked(save, savedMark, view.locale), kept);
@@ -296,7 +296,7 @@ export function concentrationChip(view: SheetView): HTMLElement | undefined {
     !view.canPlay,
     "concentration/end",
   );
-  end.append(uiIcon("close", "", "×"));
+  end.append(uiIcon("close"));
   end.className = "dsc-glyph";
   end.setAttribute("aria-label", t("End concentration on {0}", [name]));
   chip.append(end);
@@ -304,7 +304,7 @@ export function concentrationChip(view: SheetView): HTMLElement | undefined {
 }
 
 // Conditions appear once, here, with the separate d20 adjustment and rests.
-export function statusRow(
+function statusRow(
   view: SheetView,
   rest?: (kind: "short" | "long") => void,
 ): HTMLElement | undefined {
@@ -493,7 +493,7 @@ export function statusRow(
   return root.children.length ? root : undefined;
 }
 
-export function compactVitals(
+function compactVitals(
   view: SheetView,
   combat: boolean,
   rest?: (kind: "short" | "long") => void,
@@ -608,7 +608,7 @@ function usesControl(
   return pool;
 }
 
-export function limitedUses(view: SheetView): HTMLElement {
+function limitedUses(view: SheetView): HTMLElement {
   const t = translator(view.locale),
     sheet = view.projection?.sheet ?? ({} as Partial<Sheet>),
     root = rulesTarget(panel(t("Limited uses")), "resources"),
@@ -1712,7 +1712,7 @@ export function figureWindow(
   return root;
 }
 
-export function placementPicker(view: SheetView, place: string): HTMLElement {
+function placementPicker(view: SheetView, place: string): HTMLElement {
   const t = translator(view.locale),
     root = styled("div", "dsc-placement-picker"),
     own = view.input.play.inventory.filter(

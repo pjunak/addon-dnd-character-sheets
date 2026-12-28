@@ -40,8 +40,8 @@ export function button(
   return node;
 }
 /** A decorative icon slot enhanced by the host's active style or custom icon pack. */
-export function uiIcon(name: UIIconName, className = "", fallback = ""): HTMLSpanElement {
-  const node = styled("span", className, fallback);
+export function uiIcon(name: UIIconName, className = ""): HTMLSpanElement {
+  const node = styled("span", className);
   node.dataset["uiIcon"] = name;
   node.setAttribute("aria-hidden", "true");
   return node;
@@ -228,7 +228,7 @@ export function checkbox(
 }
 /** A side note kept to a hover hint, usually at the end of a panel heading. */
 export function hint(text: string): HTMLElement {
-  const note = styled("span", "dse-hint", uiIcon("info", "", "ⓘ"));
+  const note = styled("span", "dse-hint", uiIcon("info"));
   note.title = text;
   note.setAttribute("role", "img");
   note.setAttribute("aria-label", text);

@@ -1,6 +1,6 @@
 import type { Inputs, Request, Response } from "./character-model.js";
 import type { BuilderNavigation } from "./character-builder-nav.js";
-import { object, parseCharacter } from "./character-client.js";
+import { object, parseInputs } from "./character-client.js";
 
 export type CharacterTab = "sheet" | "combat" | "equipment" | "spells" | "builder" | "tools";
 export interface CommandAttempt {
@@ -92,11 +92,6 @@ export function readCharacterPending(value: unknown): CharacterPending {
     command = object(row["command"]),
     builder = object(row["builder"]);
   const integer = (v: unknown): boolean => Number.isSafeInteger(v) && Number(v) >= 0;
-  const input = (v: unknown): void => {
-    parseCharacter(
-      JSON.stringify({ format: "dnd-character.v2", schemaVersion: "5.0.0", inputs: v }),
-    );
-  };
   const request = (v: unknown): void => {
     const r = object(v);
     if (
@@ -105,7 +100,7 @@ export function readCharacterPending(value: unknown): CharacterPending {
       typeof r["operationId"] !== "string"
     )
       throw new Error();
-    if (r["inputs"] !== undefined) input(r["inputs"]);
+    if (r["inputs"] !== undefined) parseInputs(r["inputs"]);
   };
   try {
     if (
@@ -125,12 +120,12 @@ export function readCharacterPending(value: unknown): CharacterPending {
       typeof builder["open"] !== "boolean"
     )
       throw new Error();
-    input(row["inputs"]);
-    input(row["base"]);
+    parseInputs(row["inputs"]);
+    parseInputs(row["base"]);
     if (row["attempt"] !== undefined) {
       request(attempt["request"]);
-      input(object(attempt["request"])["inputs"]);
-      input(attempt["base"]);
+      parseInputs(object(attempt["request"])["inputs"]);
+      parseInputs(attempt["base"]);
       if (!integer(attempt["version"])) throw new Error();
     }
     if (row["command"] !== undefined) {

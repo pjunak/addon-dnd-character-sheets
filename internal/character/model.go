@@ -32,8 +32,8 @@ type Projection struct {
 
 // StoredSchema is the schema of the saved format, State. It leaves out the
 // Engine's temporary effect marks: every evaluation derives them anew, the
-// worker never saves them (projectionOf), and so the stored format and its
-// digest stay as released and no saved sheet needs an upgrade for them.
+// worker never saves them (projectionOf), and so the stored format
+// does not depend on them.
 func StoredSchema() map[string]any {
 	schema := model.Schema(State{})
 	defs := schema["$defs"].(map[string]any)
@@ -50,9 +50,6 @@ type State struct {
 	Projection    Projection   `json:"projection"`
 	Rules         RulesContext `json:"rules"`
 	OperationID   string       `json:"operationId"`
-	// upgraded marks a sheet read from an older stored format; its
-	// projection is recomputed from the saved inputs.
-	upgraded bool
 }
 type Request struct {
 	ContractVersion   string        `json:"contractVersion"`

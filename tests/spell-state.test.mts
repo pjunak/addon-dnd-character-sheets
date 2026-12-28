@@ -72,10 +72,6 @@ void test("spellbook headings separate level-granted spells from each bonus sour
     "Wizard spellbook · 10 gained from levels · 2 gained from Evocation Savant",
   );
   assert.equal(
-    spellbookHeading("Wizard", { spellbookKnown: 12, spellbookBonus: 2 }),
-    "Wizard spellbook · 10 gained from levels · 2 gained from class features",
-  );
-  assert.equal(
     spellbookHeading("Wizard", { spellbookKnown: 8 }),
     "Wizard spellbook · 8 gained from levels",
   );

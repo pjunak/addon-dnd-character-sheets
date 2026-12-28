@@ -13,7 +13,7 @@ import { translator } from "./character-locale.js";
 import { abilities, object, rows, text } from "./character-client.js";
 import { el, human, label, panel, rule } from "./character-ui.js";
 
-export function projectionView(projection: Projection, locale = "en"): HTMLElement {
+function projectionView(projection: Projection, locale = "en"): HTMLElement {
   const t = translator(locale);
   const sheet = projection.sheet,
     root = el("div");

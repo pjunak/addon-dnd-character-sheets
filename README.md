@@ -198,8 +198,7 @@ empty group. Saving-throw shields show and name their saved training state.
 
 **Tools** owns export, reviewed replacement import, printing, layout and rules
 status. Transfers use `dnd-character.v5` / schema 6.2.0 and contain the current
-character only; older `dnd-character.v4` / 6.1.0, `dnd-character.v3` / 6.0.0 and
-`dnd-character.v2` / 5.0.0 exports still import. Changed
+character only; no other format imports. Changed
 installed rules that leave the character as the player made it are adopted by
 themselves, and Tools lists the calculated values they changed
 ([when](docs/RULES_EDGE_CASES.md#rules-and-transfer)). Any other change
@@ -226,13 +225,13 @@ host's `services.own`; no other add-on consumes it. Other clients, such as the
 Android companion, reach it through the host, ask for the
 [play view](docs/RULES_EDGE_CASES.md#play-view) instead of the saved state and
 change the character with [play commands](docs/RULES_EDGE_CASES.md#play-commands). The worker is the only
-writer of the `dnd-sheets` schema-5 extension. Its `workerOnly` declaration preserves authorization without
+writer of the `dnd-sheets` extension. Its `workerOnly` declaration preserves authorization without
 retaining character snapshots. A package that adds optional fields changes the
 stored schema hash and goes through the host's
 [guided saved-data review](docs/RULES_EDGE_CASES.md#schema-updates); existing
-characters keep their exact inputs and saved projection. An incompatible format
-change keeps sheets too: the worker upgrades older saved formats when it loads
-them ([how](docs/RULES_EDGE_CASES.md#changing-the-stored-format)).
+characters keep their exact inputs and saved projection. The worker
+reads no older format; an incompatible change converts the saved sheets once
+([how](docs/RULES_EDGE_CASES.md#changing-the-stored-format)).
 
 Autosave serializes requests and rebases disjoint concurrent edits. Rejected
 edits stay on the page with a reason; Retry confirms an uncertain save before

@@ -165,11 +165,6 @@ func (c *Coordinator) handle(ctx context.Context, rpc workerrpc.Request, request
 		response.Message = "Compatible rules are unavailable. The saved character remains readable, printable and exportable."
 		return response, nil
 	}
-	// A sheet saved in an older format keeps its inputs; its projection is
-	// recomputed from them, and the next save stores it.
-	if method == "load" && state != nil && state.upgraded {
-		state.Projection = projectionOf(evaluation.Evaluation)
-	}
 	// Structural edits and newly adopted rules can withdraw earlier grants.
 	// Remove only previously saved selections that the engine now marks as
 	// unavailable, and report them; a newly supplied illegal option is still
@@ -653,6 +648,19 @@ func equalGrants(a, b []model.Grant) bool {
 }
 func failure(kind, message string) error {
 	return workerrpc.NewRPCError(workerrpc.JSONRPCApplication, kind, message, false, nil)
+}
+
+// decodeState reads a saved sheet. Any other format fails; nothing is
+// partially normalized.
+func decodeState(body []byte) (State, error) {
+	var state State
+	if err := decode(body, &state); err != nil {
+		return state, err
+	}
+	if state.SchemaVersion != SchemaVersion {
+		return state, fmt.Errorf("unsupported stored format %q", state.SchemaVersion)
+	}
+	return state, nil
 }
 func decode(body []byte, out any) error {
 	d := json.NewDecoder(bytes.NewReader(body))
