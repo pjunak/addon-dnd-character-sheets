@@ -9,6 +9,7 @@ import {
   attuneControl,
   itemFields,
   itemReasons,
+  itemTextNote,
   locationSelect,
   pinStar,
   quantityInput,
@@ -191,6 +192,7 @@ export function backpackDialog(
         styled("span", "dsc-tag", kind),
         ...gearNote(view, item),
       ),
+      ...itemTextNote(view, item),
     );
     if (!view.editing) {
       side.append(

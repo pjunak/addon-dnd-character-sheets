@@ -14,7 +14,7 @@ import {
   stowAndUnattune,
   weightText,
 } from "./character-inventory.js";
-import { translator } from "./character-locale.js";
+import { engineWording, translator, wordingText } from "./character-locale.js";
 import { gearFields } from "./character-magic-gear.js";
 import {
   button,
@@ -283,6 +283,14 @@ export function itemFields(view: SheetView, item: Item): HTMLElement[] {
       ),
     ),
   ];
+}
+
+/** Says that the rules leave part of an item to its text, if they do. */
+export function itemTextNote(view: SheetView, item: Item): HTMLElement[] {
+  const issue = view.projection?.issues.find((entry) => entry.id === "item-mechanics:" + item.id);
+  if (!issue) return [];
+  const note = engineWording(issue.message, issue.messageKey, issue.messageArgs);
+  return [el("p", wordingText(note, view.locale))];
 }
 
 /** Why an item cannot be attuned or equipped, once each. */
