@@ -126,6 +126,7 @@
 /* Heading chips sit beside the save, stay whole and wrap below the name when narrow. */
 .addon-dnd-character .dnd-sheet-shell .dse-dock-slot {
   flex-wrap: wrap;
+  min-width: min-content;
   justify-content: flex-end;
   gap: var(--space-1);
 }
