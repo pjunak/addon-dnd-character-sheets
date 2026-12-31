@@ -5839,6 +5839,12 @@
           },
           "type": "array"
         },
+        "names": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
         "tools": {
           "items": {
             "type": "string"

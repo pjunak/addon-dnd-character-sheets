@@ -99,6 +99,9 @@ by the worker (`internal/character/view.go`) so that no client derives it:
   evidence. The view carries no rules text and no explanations; a client
   fetches a record through `dnd5e.rules-engine` `get-record` and keeps it by
   that hash.
+- `training` lists armor, weapons and tools by ID; `training.names` has the
+  rules' names of the single tools and weapons among them (`brush-set` →
+  "Painter's Brushes").
 - `marks` are the Engine's temporary effects on the row's values, named by the
   block's property (`toHit`, `save`); the sheet's own are in `vitals.marks`.
 - `commands` are the [play commands](#play-commands) a row or the sheet

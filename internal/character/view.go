@@ -242,10 +242,14 @@ type ViewAttunement struct {
 	Over  bool `json:"over"`
 }
 
+// ViewTraining lists armor, weapon and tool training by ID. Names has the
+// rules' name of each single tool or weapon; a category such as simple
+// weapons has none, and a client words it.
 type ViewTraining struct {
-	Armor   []string `json:"armor"`
-	Weapons []string `json:"weapons"`
-	Tools   []string `json:"tools"`
+	Armor   []string          `json:"armor"`
+	Weapons []string          `json:"weapons"`
+	Tools   []string          `json:"tools"`
+	Names   map[string]string `json:"names,omitempty"`
 }
 
 type ViewDefences struct {
@@ -488,7 +492,7 @@ func (b *viewBuilder) view() View {
 		Ready:            b.live != nil && b.live.Ready,
 		Identity:         b.identity(),
 		Vitals:           b.vitals(),
-		Training:         ViewTraining{Armor: texts(b.calc.Proficiencies.Armor), Weapons: texts(b.calc.Proficiencies.Weapons), Tools: texts(b.calc.Proficiencies.Tools)},
+		Training:         b.training(),
 		Defences:         ViewDefences{Resistances: texts(b.calc.Resistances), DamageImmunities: texts(b.calc.DamageImmunities), ConditionImmunities: texts(b.calc.ConditionImmunities)},
 		Entries:          []ViewEntry{},
 		ConditionOptions: []ViewConditionOption{},
@@ -603,6 +607,19 @@ func (b *viewBuilder) recordName(kind, id, fallback string) string {
 		return name
 	}
 	return fallback
+}
+
+func (b *viewBuilder) training() ViewTraining {
+	trained := b.calc.Proficiencies
+	training := ViewTraining{Armor: texts(trained.Armor), Weapons: texts(trained.Weapons), Tools: texts(trained.Tools), Names: map[string]string{}}
+	for kind, ids := range map[string][]string{"weapon": trained.Weapons, "tool": trained.Tools} {
+		for _, id := range ids {
+			if name := b.recordName(kind, id, ""); name != "" {
+				training.Names[id] = name
+			}
+		}
+	}
+	return training
 }
 
 // marked collects the marks on an entry's values. Each pair is an Engine path

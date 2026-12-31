@@ -1561,6 +1561,7 @@ export interface ViewTraining {
   armor: Array<string>;
   weapons: Array<string>;
   tools: Array<string>;
+  names?: Record<string, string>;
 }
 
 export interface ViewUse {

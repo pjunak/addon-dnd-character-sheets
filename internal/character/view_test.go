@@ -381,10 +381,23 @@ func TestTheSheetsOwnValuesAndMarks(t *testing.T) {
 	if len(view.ConditionOptions) != 2 || view.ConditionOptions[1].MaximumLevel != 6 || len(view.Commands) != 12 || view.Commands[4].Rest != model.RestShort {
 		t.Fatalf("options: %s %s", raw(view.ConditionOptions), raw(view.Commands))
 	}
-	if !reflect.DeepEqual(view.Training, ViewTraining{Armor: []string{"light", "shield"}, Weapons: []string{"simple"}, Tools: []string{}}) ||
+	if !reflect.DeepEqual(view.Training, ViewTraining{Armor: []string{"light", "shield"}, Weapons: []string{"simple"}, Tools: []string{}, Names: map[string]string{}}) ||
 		!reflect.DeepEqual(view.Defences, ViewDefences{Resistances: []string{"fire"}, DamageImmunities: []string{}, ConditionImmunities: []string{"frightened"}}) ||
 		*view.Gear.Carrying != (ViewCarrying{WeightLb: 60, CapacityLb: 240}) || *view.Gear.Attunement != (ViewAttunement{Count: 1, Limit: 3}) {
 		t.Fatalf("training: %s %s %s", raw(view.Training), raw(view.Defences), raw(view.Gear))
+	}
+}
+
+func TestTrainingNamesSingleToolsAndWeapons(t *testing.T) {
+	result := wardenResult()
+	result.Sheet.Proficiencies.Weapons = []string{"simple", "long-hook"}
+	result.Sheet.Proficiencies.Tools = []string{"brush-set", "unknown-kit"}
+	for reference, name := range map[model.Reference]string{{Kind: "weapon", ID: "long-hook"}: "Long Hook", {Kind: "tool", ID: "brush-set"}: "Painter's Brushes"} {
+		result.Evidence = append(result.Evidence, model.Evidence{Reference: reference, Name: name})
+	}
+	view := viewOf(result.Sheet, result.Inputs, result.Evidence, &result)
+	if want := map[string]string{"long-hook": "Long Hook", "brush-set": "Painter's Brushes"}; !reflect.DeepEqual(view.Training.Names, want) {
+		t.Fatalf("names: %v", view.Training.Names)
 	}
 }
 
