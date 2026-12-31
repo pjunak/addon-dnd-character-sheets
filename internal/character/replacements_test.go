@@ -80,7 +80,7 @@ func TestReplacementSaveProtectsHistoryAndRetriesAcrossWorkerRestart(t *testing.
 	if _, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "forged-ledger", Inputs: &after}); err == nil {
 		t.Fatal("ordinary creation accepted a forged replacement")
 	}
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "initial-character", Inputs: &before})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "initial-character", Inputs: &before})
 	if err != nil {
 		t.Fatal(err)
 	}

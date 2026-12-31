@@ -13,13 +13,11 @@ export interface CommandAttempt {
   focusKey?: string;
 }
 /**
- * An automatic save: the page's inputs as a document, or one play command
- * (`request.change`) that makes part of their difference from `base`. With a
- * command, `request.inputs` are the page's inputs when it was made and are
- * not sent.
+ * An automatic save of part of what the page has beyond `base`: one play
+ * command (`request.change`), or the build (`request.inputs`).
  */
 export interface SaveAttempt {
-  request: Omit<Request, "contractVersion"> & { inputs: Inputs };
+  request: Omit<Request, "contractVersion">;
   base: Inputs;
   version: number;
   /** The request left the page, so its outcome is unknown until it is answered. */
@@ -124,7 +122,6 @@ export function readCharacterPending(value: unknown): CharacterPending {
     parseInputs(row["base"]);
     if (row["attempt"] !== undefined) {
       request(attempt["request"]);
-      parseInputs(object(attempt["request"])["inputs"]);
       parseInputs(attempt["base"]);
       if (!integer(attempt["version"])) throw new Error();
     }

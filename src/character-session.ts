@@ -1,17 +1,11 @@
 import type { Difference, Inputs, Response, Result, State } from "./character-model.js";
 import type { BuilderNavigation } from "./character-builder-nav.js";
-import {
-  blank,
-  mergeCharacter,
-  newId,
-  object,
-  reconcileCharacter,
-  type CharacterRequest,
-} from "./character-client.js";
-import { applyPlayCommand, playCommands, sameCharacter } from "./character-commands.js";
+import { blank, newId, object, sameValue, type CharacterRequest } from "./character-client.js";
+import { applyPlayCommand, playEdits, sameCharacter } from "./character-commands.js";
 import { previewProblems } from "./character-comparison.js";
 import { issueWording, responseWording } from "./character-feedback.js";
 import type { Wording } from "./character-locale.js";
+import { rebaseCharacter } from "./character-merge.js";
 import {
   commandBlocker,
   readCharacterPending,
@@ -129,6 +123,12 @@ export interface HostEdits {
   readonly pending: unknown;
 }
 
+const editedElsewhere =
+  "This character was edited elsewhere. Your pending input remains on this page. Reload the character before continuing.";
+
+function hasState(response: Response): response is Response & { state: State } {
+  return response.state !== undefined;
+}
 const viewChanged = "The character view changed before the request completed.";
 
 /** The saved character as an answer reports it. A missing state means none is saved. */
@@ -148,11 +148,12 @@ function savedCharacter(response: Response): SavedCharacter {
  * A play command as it is sent. First it names no revision, so the worker
  * makes it on the character as it is now. Sent again after a lost answer it
  * names the revision it was made on, so the worker makes it only if nothing
- * else was saved since and it is never made twice.
+ * else was saved since and it is never made twice. The first command of a
+ * character without a sheet names the revision too, which starts the sheet.
  */
-function commandOnWire(request: CharacterRequest, again: boolean): CharacterRequest {
-  const { expectedRevision, inputs: _page, ...command } = request;
-  return again && expectedRevision !== undefined ? { ...command, expectedRevision } : command;
+function commandOnWire(request: CharacterRequest, named: boolean): CharacterRequest {
+  const { expectedRevision, ...command } = request;
+  return named && expectedRevision !== undefined ? { ...command, expectedRevision } : command;
 }
 
 /**
@@ -160,9 +161,9 @@ function commandOnWire(request: CharacterRequest, again: boolean): CharacterRequ
  * saves edits automatically, sends commands, and keeps every request whose
  * outcome is not confirmed until the user resolves it. An edit of what a
  * character does and carries in play is saved as the play commands that make
- * it (`character-commands.ts`); an edit of the build saves the inputs as a
- * document. The worker is the only writer; conflict merging belongs to
- * `character-client.ts`.
+ * it (`character-commands.ts`); an edit of the build saves the build alone.
+ * The worker is the only writer; `character-merge.ts` carries edits over to
+ * what others saved.
  */
 export class CharacterSession {
   readonly #call: CharacterCall;
@@ -458,6 +459,67 @@ export class CharacterSession {
     return this.flush();
   }
 
+  /**
+   * The request that saves the next part of the pending edits, leaving out the
+   * parts the rules refused; or why nothing can be sent. Undefined means that
+   * nothing an editor authored differs from the saved character.
+   */
+  #nextSave(refused: ReadonlySet<string>): SaveAttempt | "refused" | RuleNote | undefined {
+    const s = this.#state,
+      { commands, held, build, complete } = playEdits(s.base, s.input);
+    const attempt = (
+      operation: string,
+      fields: Pick<CharacterRequest, "change" | "inputs">,
+    ): SaveAttempt => ({
+      request: { ...this.request(operation), ...fields },
+      base: structuredClone(s.base),
+      version: s.changeVersion,
+    });
+    if (s.saved?.rulesChanged) {
+      // Edits wait for the adoption, which saves them all. Until then the
+      // worker answers how the current rules see them.
+      if (held[0]) return held[0];
+      return attempt("adopt-rules", { inputs: structuredClone(s.input) });
+    }
+    if (!complete || !sameValue(s.base.grants, s.input.grants))
+      throw new Error("This change cannot be saved. Reload the character.");
+    if (commands[0] && !refused.has("play")) return attempt("play", { change: commands[0] });
+    if (build && !refused.has("build"))
+      return attempt("build", {
+        inputs: structuredClone({ ...s.base, build: s.input.build }),
+      });
+    return refused.size ? "refused" : held[0];
+  }
+
+  /**
+   * Takes the character an answer reports, with the edits the page has beyond
+   * `made`; answers whether they could be carried over. Otherwise the same
+   * part of the build was changed elsewhere: those edits stay pending on the
+   * revision they were made on. After a save of `made` itself (`own`) nobody
+   * else changed it, and an edit made meanwhile wins over a correction of the
+   * rules.
+   */
+  #rebase(made: Inputs, response: Response & { state: State }, own = false): boolean {
+    const s = this.#state,
+      saved = response.state.inputs,
+      rebased = rebaseCharacter(made, s.input, saved),
+      { inputs } = rebased,
+      conflict = rebased.conflict && !own;
+    s.base = conflict ? structuredClone({ ...saved, build: s.base.build }) : structuredClone(saved);
+    if (!conflict) {
+      this.#report(response);
+      s.baseRevision = response.revision;
+    }
+    // A field being typed in keeps its object unless the answer changed what the page shows.
+    if (sameCharacter(inputs, s.input) && this.#view.typing()) {
+      s.input.play.asOf = saved.play.asOf;
+    } else {
+      s.input = inputs;
+      this.#view.render();
+    }
+    return !conflict;
+  }
+
   /** Saves pending edits, one request at a time, until they are saved or blocked. */
   async flush(): Promise<void> {
     const s = this.#state;
@@ -467,32 +529,40 @@ export class CharacterSession {
     s.saveIssues = [];
     this.#view.status();
     const epoch = this.#epoch;
+    const block = (message: Wording): void => {
+      s.blocked = true;
+      s.message = message;
+      this.#view.status();
+    };
     const run = async (): Promise<void> => {
+      // Play and build are saved apart, and one may need the other first: hit
+      // points a new level allows, or the spells of an item just added. So the
+      // rules' refusal of one stops the page only when the other is saved too.
+      const refused = new Set<string>();
       while (s.dirty && !s.blocked && this.#connected && epoch === this.#epoch) {
         // Keep the exact request until a response establishes its outcome, even
         // when newer input arrives while an earlier reply is lost.
         if (!s.attempt) {
-          // Commands need a saved sheet under adopted rules; until then the document is saved.
-          const commands =
-            s.saved?.state && !s.saved.rulesChanged
-              ? playCommands(s.base, s.input, s.evaluation?.ready === true)
-              : undefined;
-          if (commands?.length === 0) {
-            // Nothing an editor authored differs from the saved character.
+          const next = this.#nextSave(refused);
+          if (next === undefined) {
             s.dirty = false;
             s.message = "Saved";
             this.#view.status();
             break;
           }
-          s.attempt = {
-            request: {
-              ...this.request(commands ? "play" : "build"),
-              ...(commands ? { change: commands[0]! } : {}),
-              inputs: structuredClone(s.input),
-            },
-            base: structuredClone(s.base),
-            version: s.changeVersion,
-          };
+          if (next === "refused") {
+            // The refusal is already shown.
+            s.blocked = true;
+            this.#view.render();
+            break;
+          }
+          if ("message" in next) {
+            s.ruleNotes = [next];
+            block(next.message);
+            this.#view.render();
+            break;
+          }
+          s.attempt = next;
         }
         const attempt = s.attempt;
         const { version, base, request } = attempt;
@@ -500,110 +570,66 @@ export class CharacterSession {
         const again = attempt.sent === true;
         attempt.sent = true;
         this.#view.publish();
-        const response = await this.#send("save", change ? commandOnWire(request, again) : request);
+        const response = await this.#send(
+          "save",
+          change ? commandOnWire(request, again || !s.saved?.state) : request,
+        );
         if (change && again && response.status === "conflict") {
           // Another save displaced the receipt. Even an unchanged balance
           // cannot tell us whether this amount was applied. Keep the original
           // revision and ID through edits, retries and view replacement.
-          s.blocked = true;
-          s.message =
-            "The character changed before this action could be confirmed. Reload the saved character and check it before repeating the action.";
-          this.#view.status();
+          block(
+            "The character changed before this action could be confirmed. Reload the saved character and check it before repeating the action.",
+          );
           break;
         }
         s.attempt = undefined;
-        if (response.status === "conflict" && response.state) {
-          const merged = mergeCharacter(base, s.input, response.state.inputs);
-          if (merged) {
-            this.#report(response);
-            s.baseRevision = response.revision;
-            s.base = structuredClone(response.state.inputs);
-            s.input = merged;
-            this.#view.render();
-            continue;
-          }
-          s.blocked = true;
-          s.message =
-            "This character was edited elsewhere. Your pending input remains on this page. Reload the character before continuing.";
-          this.#view.status();
+        if (response.status === "conflict" && hasState(response)) {
+          if (this.#rebase(base, response)) continue;
+          block(editedElsewhere);
           break;
         }
         if (response.evaluation) s.evaluation = response.evaluation;
-        if (response.status !== "ready" || !response.state) {
+        if (response.status !== "ready" || !hasState(response)) {
           // A too-large request was never evaluated, so it carries no rules state.
           if (response.status !== "too-large") this.#report(response);
-          s.blocked = true;
-          s.message = responseWording(response);
-          if (
-            (response.status === "invalid" || response.status === "too-large") &&
-            version !== s.changeVersion
-          ) {
-            s.blocked = false;
+          const byRules = response.status === "invalid" || response.status === "too-large";
+          if (byRules && version !== s.changeVersion) {
+            // Newer edits may have corrected it.
+            refused.clear();
             continue;
           }
           const blockers = response.status === "invalid" ? saveBlockers(response.evaluation) : [];
+          s.message = responseWording(response);
           s.saveIssues = blockers.map(issueWording);
           s.ruleNotes = blockers.map((issue) => ({
             message: issueWording(issue),
             target: String(issue["target"]),
           }));
+          if (byRules && request.operation !== "adopt-rules") {
+            refused.add(request.operation!);
+            continue;
+          }
+          s.blocked = true;
           this.#view.render();
           break;
         }
-        if (change) {
-          // The answer is the character as it is now, with the command made
-          // and whatever others saved meanwhile. Edits the command did not
-          // carry stay on the page and are saved next.
-          const made = structuredClone(base);
-          applyPlayCommand(made, change);
-          const merged = mergeCharacter(made, s.input, response.state.inputs);
-          this.#report(response);
-          if (!merged) {
-            // This command already succeeded. Retain its identity so Retry
-            // can only obtain its receipt or conflict, never issue a new delta
-            // from the pre-command balance.
-            s.attempt = attempt;
-            s.blocked = true;
-            s.message =
-              "This character was edited elsewhere. Your pending input remains on this page. Reload the character before continuing.";
-            this.#view.status();
-            break;
-          }
-          s.baseRevision = response.revision;
-          s.base = structuredClone(response.state.inputs);
-          s.evaluation = response.evaluation;
-          const settled = sameCharacter(merged, s.base);
-          // A field being typed in keeps its object unless the answer changed what the page shows.
-          if (sameCharacter(merged, s.input) && this.#view.typing()) {
-            s.input.play.asOf = response.state.inputs.play.asOf;
-          } else {
-            s.input = settled ? structuredClone(response.state.inputs) : merged;
-            this.#view.render();
-          }
-          if (settled) {
-            s.dirty = false;
-            s.withdrawn = response.withdrawn ?? [];
-            s.message = "Saved";
-            this.#view.status();
-          }
-          continue;
-        }
-        this.#report(response);
-        s.baseRevision = response.revision;
-        s.base = structuredClone(response.state.inputs);
+        // What the page still has beyond this save is saved next.
+        refused.clear();
+        const made = structuredClone(request.inputs ?? base);
+        if (change) applyPlayCommand(made, change);
         s.evaluation = response.evaluation;
-        reconcileCharacter(request.inputs, s.input, response.state.inputs);
-        if (version === s.changeVersion) {
+        if (!this.#rebase(made, response, !change)) {
+          block(editedElsewhere);
+          break;
+        }
+        if (sameCharacter(s.input, s.base)) {
           s.dirty = false;
           s.withdrawn = response.withdrawn ?? [];
           s.message = "Saved";
-          if (this.#view.typing()) {
-            s.input.play.asOf = response.state.inputs.play.asOf;
-            this.#view.status();
-          } else {
-            s.input = structuredClone(response.state.inputs);
-            this.#view.render();
-          }
+          s.saveIssues = [];
+          s.ruleNotes = [];
+          this.#view.status();
         }
       }
     };
@@ -743,7 +769,7 @@ export class CharacterSession {
         const response = await this.#send(
           attempt.method,
           attempt.request.operation === "play"
-            ? commandOnWire(attempt.request, again)
+            ? commandOnWire(attempt.request, again || !s.saved?.state)
             : attempt.request,
         );
         if (response.status === "ready" && response.state) {

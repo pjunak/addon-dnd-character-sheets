@@ -23,7 +23,7 @@ func TestTemporaryEffectsTravelInTheEvaluationOnly(t *testing.T) {
 		Changes: []model.EffectChange{{Kind: model.ChangeAdd, Value: &bonus, Included: new(bool)}},
 	}}}}
 	input := model.Blank()
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "first-save", Inputs: &input})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "first-save", Inputs: &input})
 	if err != nil || saved.Status != "ready" {
 		t.Fatalf("save: %+v %v", saved, err)
 	}
@@ -59,7 +59,7 @@ func TestASheetSavedBeforeMarksLoadsWithThem(t *testing.T) {
 		Kind: model.CauseCondition, ID: "held", Name: "Held", Tone: model.TonePenalty, Changes: []model.EffectChange{{Kind: model.ChangeSet}},
 	}}}}
 	input := model.Blank()
-	if _, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "before-marks", Inputs: &input}); err != nil {
+	if _, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "before-marks", Inputs: &input}); err != nil {
 		t.Fatal(err)
 	}
 	before, _ := json.Marshal(data.state)

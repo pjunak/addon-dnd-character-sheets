@@ -186,16 +186,18 @@ func TestGenericEditsCannotForgeDMGrants(t *testing.T) {
 	input.Grants = []model.Grant{{ID: "forged", ActorID: "dm", Active: true}}
 	refused := func(operation, kind, message string) {
 		t.Helper()
-		_, err := invoke(t, c, meta, "preview", Request{Operation: operation, OperationID: "forged-change", Inputs: &input, Grant: &input.Grants[0]})
+		request := Request{Operation: operation, OperationID: "forged-change", Grant: &input.Grants[0]}
+		if carriesInputs(operation) {
+			request.Inputs = &input
+		}
+		_, err := invoke(t, c, meta, "preview", request)
 		var failure *workerrpc.RPCError
 		if !errors.As(err, &failure) || failure.Data == nil || failure.Data.Kind != kind || failure.Data.Message != message {
 			t.Fatalf("%s answered %v, want %s %q", operation, err, kind, message)
 		}
 	}
-	for _, operation := range []string{"build", "adopt-rules"} {
-		refused(operation, workerrpc.KindUnauthorized, "DM grants require a DM grant command.")
-	}
-	// Edits go through build; there are no separate inventory or spell edits.
+	refused("adopt-rules", workerrpc.KindUnauthorized, "DM grants require a DM grant command.")
+	// Play changes by commands; there are no separate inventory or spell edits.
 	for _, operation := range []string{"inventory", "spells", "notes"} {
 		refused(operation, workerrpc.KindInvalidRequest, "Choose a supported character change.")
 	}
@@ -274,7 +276,7 @@ func TestReviewRejectsConcurrentAndRulesChangesAndMissingProviders(t *testing.T)
 func TestSaveAdoptsChangedRulesWithPendingInputAndClearsRecovery(t *testing.T) {
 	c, data, engine, meta := fixture(t)
 	input := model.Blank()
-	created, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "initial-character", Inputs: &input})
+	created, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "initial-character", Inputs: &input})
 	if err != nil || created.Status != "ready" {
 		t.Fatalf("create: %+v %v", created, err)
 	}
@@ -318,6 +320,47 @@ func TestHiddenCoreAndUnknownFieldsRejected(t *testing.T) {
 		t.Fatal("unknown request accepted")
 	}
 }
+
+// A build carries the page's whole character, but what was authored in play
+// and what a DM granted stay as they were saved.
+func TestABuildReplacesOnlyTheBuild(t *testing.T) {
+	c, data, _, meta := fixture(t)
+	input := model.Blank()
+	input.Build.Species = "dwarf"
+	input.Play.Currency = map[string]float64{"gp": 99}
+	input.Grants = []model.Grant{{ID: "forged", ActorID: "dm", Active: true}}
+	created, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "first-build", Inputs: &input})
+	if err != nil || created.Status != "ready" || data.state.Inputs.Build.Species != "dwarf" || len(data.state.Inputs.Play.Currency) != 0 || len(data.state.Inputs.Grants) != 0 {
+		t.Fatalf("a new character took more than its build: %+v %v", created, err)
+	}
+	command(t, c, meta, "earned", map[string]any{"operation": "change-coins", "coin": "gp", "amount": 5})
+	input.Build.Species = "elf"
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "second-build", ExpectedRevision: data.revision, Inputs: &input})
+	if err != nil || saved.Status != "ready" || data.state.Inputs.Build.Species != "elf" || data.state.Inputs.Play.Currency["gp"] != 5 {
+		t.Fatalf("a build changed play: %+v %v", data.state.Inputs, err)
+	}
+	// No other change carries inputs.
+	if _, err := invoke(t, c, meta, "save", Request{Operation: "play", OperationID: "play-with-inputs", Change: playCommand(map[string]any{"operation": "set-inspiration", "enabled": true}), Inputs: &input}); err == nil {
+		t.Fatal("a play command brought inputs")
+	}
+}
+
+func TestACommandDoesNotRecreateARemovedSheet(t *testing.T) {
+	c, data, _, meta := fixture(t)
+	change := map[string]any{"operation": "set-inspiration", "enabled": true}
+	command(t, c, meta, "first", change)
+	data.state = nil
+	data.revision++
+	if removed := command(t, c, meta, "late", change); removed.Status != "conflict" || removed.State != nil || data.state != nil {
+		t.Fatalf("a command started an empty character: %+v", removed)
+	}
+	// Naming the removed sheet's revision starts it on purpose.
+	started, err := invoke(t, c, meta, "save", Request{Operation: "play", OperationID: "start-again", ExpectedRevision: data.revision, Change: playCommand(change)})
+	if err != nil || started.Status != "ready" || data.state == nil {
+		t.Fatalf("start: %+v %v", started, err)
+	}
+}
+
 func TestNewCharactersCannotForgePlayLedger(t *testing.T) {
 	c, _, _, meta := fixture(t)
 	for _, mutate := range []func(*model.Inputs){
@@ -331,7 +374,7 @@ func TestNewCharactersCannotForgePlayLedger(t *testing.T) {
 	} {
 		input := model.Blank()
 		mutate(&input)
-		if _, err := invoke(t, c, meta, "preview", Request{Operation: "build", OperationID: "claimed-operation", Inputs: &input}); err == nil {
+		if _, err := invoke(t, c, meta, "preview", Request{Operation: "adopt-rules", OperationID: "claimed-operation", Inputs: &input}); err == nil {
 			t.Fatal("creation forged a play ledger")
 		}
 	}
@@ -385,7 +428,7 @@ func TestRetroactiveOriginEditWithdrawsOnlyPreviouslySavedChoices(t *testing.T) 
 	input := model.Blank()
 	input.Build.Species = "old-origin"
 	input.Build.Choices = []model.Choice{{ID: "origin-choice", Value: json.RawMessage(`"old-option"`)}}
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "original-origin", Inputs: &input})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "original-origin", Inputs: &input})
 	if err != nil || saved.Status != "ready" {
 		t.Fatal(saved, err)
 	}
@@ -413,7 +456,7 @@ func TestRetroactiveOriginEditWithdrawsOnlyPreviouslySavedChoices(t *testing.T) 
 func TestRejectedPlayActionAnswersWithTheRulesReason(t *testing.T) {
 	c, data, engine, meta := fixture(t)
 	input := model.Blank()
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "create-hero", Inputs: &input})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "create-hero", Inputs: &input})
 	if err != nil {
 		t.Fatal(err)
 	}

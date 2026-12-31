@@ -1397,7 +1397,6 @@ export function defineCharacterElement(
       void this.#perform({
         ...this.#session.request("revoke-grant"),
         grantId: grant.id,
-        inputs: structuredClone(this.#input),
       });
     }
     #grant(previous?: Grant): void {
@@ -1420,7 +1419,6 @@ export function defineCharacterElement(
             }
             const request = {
               ...this.#session.request(previous ? "amend-grant" : "grant"),
-              inputs: structuredClone(this.#input),
               grant,
               ...(previous ? { grantId: previous.id } : {}),
             };

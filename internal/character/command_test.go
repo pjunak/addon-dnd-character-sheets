@@ -21,7 +21,7 @@ func played(t *testing.T, c *Coordinator, meta *workerrpc.Meta) {
 	input.Play.Inventory = []model.Item{{ID: "arrows", Name: "Arrows", Quantity: 20, Location: "carried"}}
 	input.Play.Currency = map[string]float64{"gp": 10}
 	input.Play.ResourceUses = map[string]int{"second-wind": 1}
-	if saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "played-character", Inputs: &input}); err != nil || saved.Status != "ready" {
+	if saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "played-character", Inputs: &input}); err != nil || saved.Status != "ready" {
 		t.Fatalf("build: %+v %v", saved, err)
 	}
 }
@@ -90,7 +90,7 @@ func TestACommandIsMadeOnTheCharacterAsItIsNow(t *testing.T) {
 	// Someone else saves in between.
 	later := cloneInputs(data.state.Inputs)
 	later.Play.Currency["gp"] = 50
-	if _, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "another-session", ExpectedRevision: seen, Inputs: &later}); err != nil {
+	if _, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "another-session", ExpectedRevision: seen, Inputs: &later}); err != nil {
 		t.Fatal(err)
 	}
 	earned := map[string]any{"operation": "change-coins", "coin": "gp", "amount": 5}

@@ -257,7 +257,7 @@ void test("a lost coin command cannot be applied again after another editor spen
   assert.equal(session.checkpoint("sheet", builder).dirty, true);
 });
 
-void test("a successful coin command is not counted again when a later edit conflicts", async (t) => {
+void test("coins added elsewhere and on the page while a command runs all count once", async (t) => {
   const { session, next, edit, open, saves } = sheet(t);
   const coins = (gp: number) =>
     edited((input) => {
@@ -272,17 +272,14 @@ void test("a successful coin command is not counted again when a later edit conf
     input.play.currency["gp"] = 13;
   });
   // Another editor added 5 before this command added 2.
-  const accepted = savedAnswer(coins(17), 5, { state: saved(coins(17), sent.request.operationId) });
-  await sent.answer(accepted);
-  assert.ok(session.state.blocked);
-  const retry = session.retry();
-  const repeated = await next("save");
-  assert.deepEqual(repeated.request, { ...sent.request, expectedRevision: 3 });
-  await repeated.answer(accepted);
-  await retry;
+  await sent.answer(savedAnswer(coins(17), 5));
+  assert.equal(session.state.input.play.currency["gp"], 18);
+  const rest = await next("save");
+  assert.deepEqual(rest.request.change, { operation: "change-coins", coin: "gp", amount: 1 });
+  await rest.answer(savedAnswer(coins(18), 6));
   assert.equal(saves().length, 2);
-  assert.ok(session.state.blocked && session.state.dirty);
-  assert.equal(session.state.input.play.currency["gp"], 13);
+  assert.equal(session.state.message, "Saved");
+  assert.equal(session.state.dirty, false);
 });
 
 void test("an older refresh arriving last cannot roll the sheet back", async (t) => {
@@ -526,7 +523,8 @@ void test("changed rules hold edits and DM grant changes until adoption saves th
   session.changed();
   t.mock.timers.tick(250);
   const held = await next("save");
-  assert.equal(held.request.operation, "build");
+  assert.equal(held.request.operation, "adopt-rules");
+  assert.equal(held.request.adoptRules, undefined);
   assert.deepEqual(held.request.inputs?.grants, []);
   await held.answer(rulesChanged(required(held.request.inputs)));
   assert.equal(session.state.dirty, true);

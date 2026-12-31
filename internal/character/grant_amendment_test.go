@@ -162,7 +162,7 @@ func TestDMRepairsAGrantTheChangedRulesRejectBeforeAdoptingThem(t *testing.T) {
 				pending.Grants[0].Feat = &model.Reference{Kind: "feat", ID: "current-feat"}
 				pending.Grants[0].Reason = "Retrained under the new sources"
 			}
-			waiting, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "pending-" + change, Inputs: &pending, ExpectedRevision: 2})
+			waiting, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "pending-" + change, Inputs: &pending, ExpectedRevision: 2})
 			if err != nil || waiting.Status != "rules-changed" || data.writes != 2 {
 				t.Fatal("the grant change did not wait for adoption", waiting.Status, waiting.Message, err)
 			}

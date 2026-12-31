@@ -15,7 +15,7 @@ func TestEarlierEditPreservesUnaffectedChoiceSlots(t *testing.T) {
 			input := model.Blank()
 			input.Build.Species = "old-origin"
 			input.Build.Choices = []model.Choice{{ID: "training", Slot: 0, Value: raw("retained")}, {ID: "training", Slot: 1, Value: raw("withdrawn")}}
-			saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "original-training", Inputs: &input})
+			saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "original-training", Inputs: &input})
 			if err != nil || saved.Status != "ready" {
 				t.Fatal(saved, err)
 			}
@@ -57,7 +57,7 @@ func TestDMGrantChangesWithdrawOnlyTheirSavedChoices(t *testing.T) {
 			input := added.State.Inputs
 			input.Play.Currency = map[string]float64{"gp": 8}
 			input.Build.Choices = []model.Choice{{ID: "origin-training", Value: raw("kept")}, {ID: "reward-training", Value: raw("withdrawn")}}
-			saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "training-selections", Inputs: &input, ExpectedRevision: 1})
+			saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "training-selections", Inputs: &input, ExpectedRevision: 1})
 			if err != nil || saved.Status != "ready" {
 				t.Fatal(saved, err)
 			}
@@ -109,7 +109,7 @@ func TestAdoptingRulesWithdrawsSavedChoicesTheNewRulesNoLongerGrant(t *testing.T
 	input := model.Blank()
 	input.Build.Choices = []model.Choice{{ID: "bonus-feat", Value: raw("tough")}}
 	input.Play.HP = 15
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "original-feat", Inputs: &input})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "original-feat", Inputs: &input})
 	if err != nil || saved.Status != "ready" || len(saved.Withdrawn) != 0 {
 		t.Fatal(saved, err)
 	}
@@ -143,7 +143,7 @@ func TestEarlierEditRepairsTheFullWithdrawnDependencyChain(t *testing.T) {
 	for index := 0; index < 6; index++ {
 		input.Build.Choices = append(input.Build.Choices, model.Choice{ID: fmt.Sprintf("grant-%d", index), Value: raw("selection")})
 	}
-	if saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "original-chain", Inputs: &input}); err != nil || saved.Status != "ready" {
+	if saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "original-chain", Inputs: &input}); err != nil || saved.Status != "ready" {
 		t.Fatal(saved, err)
 	}
 	engine.inspect = func(input model.Inputs) []model.Issue {

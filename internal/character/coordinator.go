@@ -57,6 +57,9 @@ func (c *Coordinator) HandleRPC(ctx context.Context, rpc workerrpc.Request) (any
 	if request.Change != nil && request.Operation != "play" {
 		return nil, failure(workerrpc.KindInvalidRequest, "Play commands require a play operation.")
 	}
+	if request.Inputs != nil && !carriesInputs(request.Operation) {
+		return nil, failure(workerrpc.KindInvalidRequest, "Only a build, a rules adoption and an import carry character inputs.")
+	}
 	result, err := c.handle(ctx, rpc, request)
 	// A command for the character as it is now that lost a race with another
 	// save is made again on what that save left.
@@ -76,6 +79,13 @@ func (c *Coordinator) HandleRPC(ctx context.Context, rpc workerrpc.Request) (any
 // whether the first one was saved.
 func onLatest(rpc workerrpc.Request, request Request) bool {
 	return request.Operation == "play" && request.ExpectedRevision == 0 && strings.TrimPrefix(rpc.Method, "service/"+Contract+"/") == "save"
+}
+
+// carriesInputs reports whether an operation sends the character's inputs. A
+// build replaces only their build part; everything authored in play changes
+// through play commands.
+func carriesInputs(operation string) bool {
+	return operation == "build" || operation == "adopt-rules" || operation == "import"
 }
 
 func conflicted(err error) bool {
@@ -108,7 +118,10 @@ func (c *Coordinator) handle(ctx context.Context, rpc workerrpc.Request, request
 		return response, nil
 	}
 	if method == "preview" || method == "evaluate" || method == "save" {
-		if request.ExpectedRevision != revision && !onLatest(rpc, request) {
+		// A command is made on the character as it is now, but not on one whose
+		// sheet was removed meanwhile: it would start an empty character.
+		removed := state == nil && revision > 0
+		if request.ExpectedRevision != revision && (removed || !onLatest(rpc, request)) {
 			response.Status = "conflict"
 			response.Message = "The character changed in another session. Reload before editing the same values."
 			return response, nil
@@ -124,7 +137,7 @@ func (c *Coordinator) handle(ctx context.Context, rpc workerrpc.Request, request
 			return nil, err
 		}
 	}
-	carriesGrants := (request.Operation == "build" || request.Operation == "adopt-rules") && state != nil && !equalGrants(state.Inputs.Grants, input.Grants)
+	carriesGrants := request.Operation == "adopt-rules" && state != nil && !equalGrants(state.Inputs.Grants, input.Grants)
 	if method != "load" || input.Play.AsOf == "" {
 		input.Play.AsOf = c.now().UTC().Format(time.RFC3339)
 	}
@@ -319,7 +332,11 @@ func (c *Coordinator) propose(ctx context.Context, meta *workerrpc.Meta, r Reque
 		r.Inputs = &proposed
 	}
 	switch r.Operation {
-	case "build", "adopt-rules":
+	case "build":
+		if r.Inputs != nil {
+			input.Build = r.Inputs.Build
+		}
+	case "adopt-rules":
 		if r.Inputs != nil {
 			input = *r.Inputs
 		}
@@ -335,12 +352,6 @@ func (c *Coordinator) propose(ctx context.Context, meta *workerrpc.Meta, r Reque
 	case "grant", "amend-grant":
 		if meta.Actor.Role != "dm" || r.Grant == nil {
 			return input, failure(workerrpc.KindUnauthorized, "Only a DM can grant character exceptions.")
-		}
-		if r.Inputs != nil {
-			if !equalGrants(input.Grants, r.Inputs.Grants) {
-				return input, failure(workerrpc.KindUnauthorized, "This edit cannot introduce previously unauthorized grants.")
-			}
-			input = *r.Inputs
 		}
 		grant := *r.Grant
 		grant.ID = "grant-" + r.OperationID
@@ -410,7 +421,7 @@ func (c *Coordinator) propose(ctx context.Context, meta *workerrpc.Meta, r Reque
 			// A DM's revocations and amendments can travel with pending edits
 			// while changed rules wait for adoption; HandleRPC refuses them
 			// once the rules are current.
-			if meta.Actor.Role != "dm" || (r.Operation != "build" && r.Operation != "adopt-rules") {
+			if meta.Actor.Role != "dm" || r.Operation != "adopt-rules" {
 				return input, failure(workerrpc.KindUnauthorized, "DM grants require a DM grant command.")
 			}
 			if err := c.carryGrantChanges(meta, grants, &input); err != nil {
@@ -490,7 +501,7 @@ func linkGrantItem(input *model.Inputs, grantID, itemID string) {
 
 // payload is the Engine request for one evaluation or play command.
 // payload always asks for the values temporary effects change; the consumed
-// rules-engine range (^6.1.0) guarantees an Engine that knows the flag.
+// rules-engine range (^6.2.0) guarantees an Engine that knows the flag.
 func payload(input model.Inputs, change *model.PlayCommand) map[string]any {
 	params := map[string]any{"contractVersion": model.ContractVersion, "inputs": input, "temporaryEffects": true}
 	if change != nil {

@@ -74,49 +74,80 @@ export function applyPlayCommand(inputs: Inputs, command: PlayCommand): void {
   }
 }
 
-/** Inputs without what no editor authors, and with one way to say "nothing". */
+/** Play state with one way to say "nothing" and without the order no command keeps. */
 function authored(inputs: Inputs): unknown {
-  const play: Record<string, unknown> = { ...inputs.play, asOf: "" };
-  for (const list of ["conditions", "quickUse", "containers"])
-    if (!(play[list] as unknown[] | undefined)?.length) delete play[list];
-  if (play["inspiration"] !== true) delete play["inspiration"];
-  if (play["coinWeight"] !== false) delete play["coinWeight"];
-  // A count of nothing is the same as no count.
-  for (const counts of ["currency", "resourceUses"])
-    play[counts] = Object.fromEntries(
-      Object.entries(inputs.play[counts as "currency" | "resourceUses"]).filter(
-        ([, amount]) => amount !== 0,
-      ),
+  const play: Record<string, unknown> = { ...inputs.play, asOf: "" },
+    byId = (rows: readonly { id: string }[] | undefined): unknown =>
+      rows?.length ? Object.fromEntries(rows.map((row) => [row.id, row])) : undefined;
+  play["inventory"] = byId(inputs.play.inventory);
+  play["conditions"] = byId(inputs.play.conditions);
+  play["containers"] = byId(inputs.play.containers);
+  if (!inputs.play.quickUse?.length) delete play["quickUse"];
+  if (inputs.play.inspiration !== true) delete play["inspiration"];
+  if (inputs.play.coinWeight !== false) delete play["coinWeight"];
+  play["preparedSpells"] = Object.fromEntries(
+    Object.entries(inputs.play.preparedSpells)
+      .filter(([, refs]) => refs.length)
+      .map(([classId, refs]) => [classId, [...refs].sort()]),
+  );
+  // A count of nothing is the same as no count, and a switch that is off as none.
+  for (const values of ["currency", "resourceUses", "activeFeatures"] as const)
+    play[values] = Object.fromEntries(
+      Object.entries(inputs.play[values]).filter(([, value]) => value !== 0 && value !== false),
     );
-  return { ...inputs, play };
+  return play;
 }
 
-/** Whether two inputs hold the same authored values; the evaluation time is not one. */
+/** Whether two characters are the same to an editor; the evaluation time is not authored. */
 export function sameCharacter(left: Inputs, right: Inputs): boolean {
-  return sameValue(authored(left), authored(right));
+  return (
+    sameValue(left.build, right.build) &&
+    sameValue(left.grants, right.grants) &&
+    sameValue(authored(left), authored(right))
+  );
 }
+
+/** A value on the page that cannot be saved yet, like half a coin while it is typed. */
+export interface HeldValue {
+  /** The rules target of the section that shows it. */
+  readonly target: string;
+  readonly message: string;
+  /** Sets the value as typed, so it stays on the page over newer saved inputs. */
+  put(inputs: Inputs): void;
+}
+
+/** What an editor changed in a character. */
+export interface CharacterEdits {
+  /** The commands that make the play edits, in an order whose every step can be saved. */
+  readonly commands: PlayCommand[];
+  readonly held: HeldValue[];
+  /** The build differs from what the commands leave. */
+  readonly build: boolean;
+  /** Commands and held values make the whole play difference. */
+  readonly complete: boolean;
+}
+
+const wholeCount = "Enter a whole number of 0 or more.";
 
 /**
- * The play commands that make `local` from `base`, in an order whose every
- * step can be saved: what goes first, then containers, items, pins, and what
- * the character carries and suffers. Counts become amounts, so a command still
- * means the same when someone else changed the character meanwhile. `rules`
- * says the rules engine takes play commands now (a finished character), which
- * hit points and prepared spells need. The answer is undefined when the
- * commands do not make the whole difference, which then needs a document
- * save, and empty when nothing an editor authored differs.
+ * How `local` differs from `base`. Play commands go in this order: what goes
+ * first, then containers, items, pins, and what the character carries and
+ * suffers. Counts become amounts, so a command still means the same when
+ * someone else changed the character meanwhile.
  */
-export function playCommands(
-  base: Inputs,
-  local: Inputs,
-  rules = false,
-): PlayCommand[] | undefined {
+export function playEdits(base: Inputs, local: Inputs): CharacterEdits {
   const made = structuredClone(base),
-    commands: PlayCommand[] = [];
+    commands: PlayCommand[] = [],
+    held: HeldValue[] = [];
   const add = (command: PlayCommand): void => {
     commands.push(command);
     applyPlayCommand(made, command);
   };
+  const hold = (target: string, message: string, put: (inputs: Inputs) => void): void => {
+    held.push({ target, message, put });
+    put(made);
+  };
+  const count = (value: number): boolean => whole(value) && value >= 0;
   // A removal replaces the list it is read from, so each loop sees the list as it was.
   const before = made.play,
     after = local.play;
@@ -135,15 +166,22 @@ export function playCommands(
     )
       add({ operation: "put-container", container: structuredClone(container) });
   for (const item of after.inventory) {
-    if (!whole(item.quantity) || item.quantity < 0) return undefined;
-    if (before.inventory.some((value) => value.id === item.id)) continue;
     // A DM grant adds its own item.
-    if (item.grantId) return undefined;
-    add({ operation: "add-item", item: structuredClone(item) });
+    if (item.grantId || before.inventory.some((value) => value.id === item.id)) continue;
+    add({
+      operation: "add-item",
+      item: { ...structuredClone(item), quantity: count(item.quantity) ? item.quantity : 0 },
+    });
   }
   for (const item of after.inventory) {
-    const saved = before.inventory.find((value) => value.id === item.id)!;
-    if (item.quantity !== saved.quantity)
+    const saved = before.inventory.find((value) => value.id === item.id);
+    if (!saved) continue;
+    if (!count(item.quantity))
+      hold("inventory", wholeCount, (inputs) => {
+        const typed = inputs.play.inventory.find((value) => value.id === item.id);
+        if (typed) typed.quantity = item.quantity;
+      });
+    else if (item.quantity !== saved.quantity)
       add({
         operation: "change-item-quantity",
         itemId: item.id,
@@ -159,10 +197,14 @@ export function playCommands(
   if ((before.coinWeight !== false) !== (after.coinWeight !== false))
     add({ operation: "set-coin-weight", enabled: after.coinWeight !== false });
   for (const condition of after.conditions ?? []) {
-    // A level being typed is not one yet; the document save reports it.
-    if (!whole(condition.level) || condition.level < 1) return undefined;
-    if (before.conditions?.find((value) => value.id === condition.id)?.level !== condition.level)
-      add({ operation: "set-condition", key: condition.id, level: condition.level });
+    const { id, level } = condition;
+    if (before.conditions?.find((value) => value.id === id)?.level === level) continue;
+    if (whole(level) && level > 0) add({ operation: "set-condition", key: id, level });
+    else
+      hold("conditions", "Enter a level of 1 or more.", (inputs) => {
+        const typed = inputs.play.conditions?.find((value) => value.id === id);
+        if (typed) typed.level = level;
+      });
   }
   for (const condition of before.conditions ?? [])
     if (!after.conditions?.some((value) => value.id === condition.id))
@@ -173,24 +215,26 @@ export function playCommands(
     ...Object.keys(before.resourceUses),
     ...Object.keys(after.resourceUses),
   ])) {
-    const amount = (after.resourceUses[key] ?? 0) - (before.resourceUses[key] ?? 0);
-    if (!whole(amount) || (after.resourceUses[key] ?? 0) < 0) return undefined;
-    if (amount !== 0) add({ operation: "spend-resource", key, amount });
+    const spent = after.resourceUses[key] ?? 0,
+      amount = spent - (before.resourceUses[key] ?? 0);
+    if (amount === 0) continue;
+    if (count(spent)) add({ operation: "spend-resource", key, amount });
+    else hold("resources", wholeCount, (inputs) => (inputs.play.resourceUses[key] = spent));
   }
-  for (const coin of new Set([...Object.keys(before.currency), ...Object.keys(after.currency)])) {
-    const amount = (after.currency[coin] ?? 0) - (before.currency[coin] ?? 0);
-    if (!whole(amount) || (after.currency[coin] ?? 0) < 0 || !coins.includes(coin))
-      return undefined;
-    if (amount !== 0) add({ operation: "change-coins", coin, amount });
+  for (const coin of coins) {
+    const owned = after.currency[coin] ?? 0,
+      amount = owned - (before.currency[coin] ?? 0);
+    if (amount === 0) continue;
+    if (count(owned)) add({ operation: "change-coins", coin, amount });
+    else hold("currency", wholeCount, (inputs) => (inputs.play.currency[coin] = owned));
   }
-  // The rest are the rules engine's commands, which need a finished character.
   if (after.hp !== before.hp) {
-    if (!rules || !whole(after.hp) || after.hp < 0) return undefined;
-    add({ operation: "set-hp", amount: after.hp });
+    if (count(after.hp)) add({ operation: "set-hp", amount: after.hp });
+    else hold("hp", wholeCount, (inputs) => (inputs.play.hp = after.hp));
   }
   if (after.temporaryHp !== before.temporaryHp) {
-    if (!rules || !whole(after.temporaryHp) || after.temporaryHp < 0) return undefined;
-    add({ operation: "set-temporary-hp", amount: after.temporaryHp });
+    if (count(after.temporaryHp)) add({ operation: "set-temporary-hp", amount: after.temporaryHp });
+    else hold("temporaryHp", wholeCount, (inputs) => (inputs.play.temporaryHp = after.temporaryHp));
   }
   for (const classId of new Set([
     ...Object.keys(before.preparedSpells),
@@ -202,10 +246,13 @@ export function playCommands(
       [false, was.filter((ref) => !now.includes(ref))],
       [true, now.filter((ref) => !was.includes(ref))],
     ] as const)
-      for (const ref of refs) {
-        if (!rules) return undefined;
+      for (const ref of refs)
         add({ operation: "select-spell", classId, ref, selection: "preparedSpells", selected });
-      }
   }
-  return sameCharacter(made, local) ? commands : undefined;
+  return {
+    commands,
+    held,
+    build: !sameValue(made.build, local.build),
+    complete: sameValue(authored(made), authored(local)),
+  };
 }

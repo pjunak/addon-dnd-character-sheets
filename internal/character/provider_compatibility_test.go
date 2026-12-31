@@ -52,7 +52,7 @@ func TestIncompatibleProviderPreservesSavedReadingAndRejectsEdits(t *testing.T) 
 			input.Play.Inventory[0].ContainerID = "pack"
 			input.Play.Inventory[1].Location = "equipped"
 			input.Play.Inventory[1].BodyPlacement = "neck"
-			saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "initial-character", Inputs: &input})
+			saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "initial-character", Inputs: &input})
 			if err != nil || saved.Status != "ready" {
 				t.Fatalf("seed: %+v %v", saved, err)
 			}

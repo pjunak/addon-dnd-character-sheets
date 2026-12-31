@@ -220,7 +220,7 @@ keyboard behavior. Ability cards stack their score and skill list when the
 available width would squeeze enlarged skill names into narrow columns.
 
 The host owns the core profile, portrait and relationships. The native worker
-provides `dnd5e.character` 4.3.0, which the add-on's own UI reaches through the
+provides `dnd5e.character` 4.4.0, which the add-on's own UI reaches through the
 host's `services.own`; no other add-on consumes it. Other clients, such as the
 Android companion, reach it through the host, ask for the
 [play view](docs/RULES_EDGE_CASES.md#play-view) instead of the saved state and
@@ -233,7 +233,9 @@ characters keep their exact inputs and saved projection. The worker
 reads no older format; an incompatible change converts the saved sheets once
 ([how](docs/RULES_EDGE_CASES.md#changing-the-stored-format)).
 
-Autosave serializes requests and rebases disjoint concurrent edits. Rejected
+Autosave serializes requests and saves play and the build apart: play as
+commands made on the character as it is now, the build with concurrent edits
+of other parts merged. Rejected
 edits stay on the page with a reason; Retry confirms an uncertain save before
 sending newer changes. Reload asks before discarding pending edits. The host's
 pending-edit guard protects navigation, but input is not stored in browser

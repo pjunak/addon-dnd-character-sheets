@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { blank, type CharacterRequest } from "#web/character-client";
-import { applyPlayCommand, playCommands } from "#web/character-commands";
+import { applyPlayCommand, playEdits, sameCharacter } from "#web/character-commands";
 import {
   assignContainer,
   pinQuickUse,
@@ -50,11 +50,12 @@ const played = edited((input) => {
 });
 
 /** The commands for an edit, which made on the saved inputs must give the edited ones. */
-function commandsFor(base: Inputs, local: Inputs, rules = false): PlayCommand[] {
-  const commands = required(playCommands(base, local, rules));
+function commandsFor(base: Inputs, local: Inputs): PlayCommand[] {
+  const { commands, held, build, complete } = playEdits(base, local);
+  assert.deepEqual({ held, build, complete }, { held: [], build: false, complete: true });
   const made = structuredClone(base);
   for (const command of commands) applyPlayCommand(made, command);
-  assert.deepEqual(playCommands(made, local, rules), []);
+  assert.ok(sameCharacter(made, local));
   return commands;
 }
 
@@ -93,7 +94,7 @@ void test("an edit of authored play state becomes the commands that make it", ()
   ]);
   // Absent and empty mean the same.
   assert.deepEqual(
-    playCommands(
+    commandsFor(
       blank(),
       edited((input) => {
         input.play.conditions = [];
@@ -162,7 +163,7 @@ void test("the inventory, its containers and pins change by commands", () => {
   ]);
 });
 
-void test("hit points and prepared spells are the rules' commands and need a finished character", () => {
+void test("hit points and prepared spells are the rules' commands", () => {
   const start = edited((input) => {
     input.play.hp = 20;
     input.play.preparedSpells = { wizard: ["shield", "sleep"] };
@@ -172,7 +173,7 @@ void test("hit points and prepared spells are the rules' commands and need a fin
     input.play.temporaryHp = 5;
     input.play.preparedSpells = { wizard: ["shield", "identify"] };
   }, start);
-  assert.deepEqual(commandsFor(start, local, true), [
+  assert.deepEqual(commandsFor(start, local), [
     { operation: "set-hp", amount: 12 },
     { operation: "set-temporary-hp", amount: 5 },
     {
@@ -190,23 +191,59 @@ void test("hit points and prepared spells are the rules' commands and need a fin
       selected: true,
     },
   ]);
-  // An unfinished character saves them with the document.
-  assert.equal(playCommands(start, local), undefined);
-  assert.equal(
-    playCommands(
-      start,
-      edited((input) => {
-        input.play.hp = 12;
-      }, start),
-    ),
-    undefined,
-  );
+  // The order spells were prepared in is nothing an editor authors.
+  const again = edited((input) => {
+    input.play.preparedSpells = { wizard: ["sleep", "shield"] };
+  }, start);
+  assert.deepEqual(commandsFor(start, again), []);
 });
 
-void test("an edit commands do not make needs a document save", () => {
-  const cases: ((input: Inputs) => void)[] = [
-    (input) => (input.build.baseScores["STR"] = 15),
-    (input) => input.play.inventory.unshift({ ...required(input.play.inventory[0]), id: "bolts" }),
+void test("a value being typed is held back with its reason while the rest is saved", () => {
+  const cases: [string, (input: Inputs) => void][] = [
+    ["conditions", (input) => (required(input.play.conditions?.[0]).level = 0)],
+    ["currency", (input) => (input.play.currency.gp = 2.5)],
+    ["resources", (input) => (input.play.resourceUses["second-wind"] = -1)],
+    ["inventory", (input) => (required(input.play.inventory[0]).quantity = 1.5)],
+    ["hp", (input) => (input.play.hp = -1)],
+    ["temporaryHp", (input) => (input.play.temporaryHp = 0.5)],
+  ];
+  for (const [target, change] of cases) {
+    const local = edited((input) => {
+      input.play.inspiration = true;
+      change(input);
+    }, played);
+    const { commands, held, complete } = playEdits(played, local);
+    assert.deepEqual(commands, [{ operation: "set-inspiration", enabled: true }], target);
+    assert.deepEqual(
+      held.map((value) => value.target),
+      [target],
+    );
+    assert.ok(complete, target);
+  }
+});
+
+void test("build edits are told apart, and what no command makes is never passed over", () => {
+  const both = playEdits(
+    played,
+    edited((input) => {
+      input.play.currency.gp = 11;
+      input.build.baseScores["STR"] = 15;
+    }, played),
+  );
+  assert.equal(both.build, true);
+  assert.deepEqual(both.commands, [{ operation: "change-coins", coin: "gp", amount: 1 }]);
+  // Removing an item takes its spell choices along; that is not a build edit.
+  const ringed = edited((input) => {
+    input.build.spells.grantChoices = { "item:arrows:spell": ["light"] };
+  }, played);
+  assert.deepEqual(
+    commandsFor(
+      ringed,
+      edited((input) => removeInventoryItem(input, "arrows"), ringed),
+    ),
+    [{ operation: "remove-item", itemId: "arrows" }],
+  );
+  const others: ((input: Inputs) => void)[] = [
     (input) =>
       input.play.inventory.push({
         ...required(input.play.inventory[0]),
@@ -216,28 +253,10 @@ void test("an edit commands do not make needs a document save", () => {
     (input) => (required(input.play.inventory[0]).grantId = "grant-arrows"),
     (input) => (input.play.hands = { main: "arrows", off: "", grip: "one" }),
     (input) => (input.play.activeFeatures["rage"] = true),
-    // A level or an amount being typed is not a value yet.
-    (input) => (required(input.play.conditions?.[0]).level = 0),
-    (input) => (input.play.currency.gp = 2.5),
     (input) => (input.play.currency["doubloon"] = 1),
-    (input) => (input.play.resourceUses["second-wind"] = -1),
-    (input) => (required(input.play.inventory[0]).quantity = -1),
-    (input) => (required(input.play.inventory[0]).quantity = 1.5),
   ];
-  for (const [index, change] of cases.entries())
-    assert.equal(playCommands(played, edited(change, played), true), undefined, "case " + index);
-  // Together with a command's edit it is still a document.
-  assert.equal(
-    playCommands(
-      played,
-      edited((input) => {
-        input.play.currency.gp = 11;
-        input.build.baseScores["STR"] = 15;
-      }, played),
-      true,
-    ),
-    undefined,
-  );
+  for (const [index, change] of others.entries())
+    assert.equal(playEdits(played, edited(change, played)).complete, false, "case " + index);
 });
 
 // --- the session
@@ -359,7 +378,7 @@ async function sheet(t: TestContext, loaded: Response = answer(played, 3)) {
   return { session, events, next, edit, saves, type: (now: boolean) => (typing = now) };
 }
 
-void test("a command names no revision, and the same value changed elsewhere stops the page", async (t) => {
+void test("a command names no revision, and the page's own coins add to what others earned", async (t) => {
   const { session, next, edit, saves } = await sheet(t);
   edit((input) => {
     input.play.currency.gp = 15;
@@ -380,10 +399,11 @@ void test("a command names no revision, and the same value changed elsewhere sto
     input.play.currency.sp = 9;
   }, played);
   await first.answer(answer(elsewhere, 7));
-  // The page takes what the others saved; its own gold waits. Their gold and
-  // this page's are the same value, so the page asks before overwriting.
-  assert.equal(session.state.blocked, true);
-  assert.equal(saves().length, 1);
+  // The page takes what the others saved and its own 5 gold follow.
+  assert.equal(session.state.input.play.currency.gp, 65);
+  const own = await next("save");
+  assert.deepEqual(own.request.change, { operation: "change-coins", coin: "gp", amount: 5 });
+  assert.equal(saves().length, 2);
 });
 
 void test("a command's answer brings other sessions' changes and the page's unsent edits follow", async (t) => {
@@ -518,21 +538,130 @@ void test("a field being typed in keeps its inputs while its commands are saved"
   assert.equal(session.state.message, "Saved");
 });
 
-void test("without a saved sheet or under changed rules edits save the document", async (t) => {
-  const { state: _sheet, evaluation: _rules, ...unsaved } = answer(blank(), 0);
+void test("a character without a sheet starts with a command, and changed rules hold every edit", async (t) => {
+  const { state: _sheet, evaluation: _rules, ...unsaved } = answer(blank(), 7);
   const none = await sheet(t, unsaved);
   none.edit((input) => {
     input.play.currency.gp = 5;
   });
-  assert.equal((await none.next("save")).request.operation, "build");
+  // The removed sheet's revision says that starting it again is meant.
+  const first = await none.next("save");
+  assert.equal(first.request.operation, "play");
+  assert.equal(first.request.expectedRevision, 7);
 
   const changed = await sheet(t, answer(played, 3, { rulesChanged: true }));
   changed.edit((input) => {
     input.play.currency.gp = 5;
   });
   const save = await changed.next("save");
-  assert.equal(save.request.operation, "build");
+  assert.equal(save.request.operation, "adopt-rules");
+  assert.equal(save.request.adoptRules, undefined);
   assert.equal(save.request.expectedRevision, 3);
+  assert.equal(save.request.inputs?.play.currency.gp, 5);
+});
+
+void test("play and build are saved apart, and a build save carries no play edits", async (t) => {
+  const { session, next, edit, saves } = await sheet(t);
+  edit((input) => {
+    input.play.currency.gp = 11;
+    input.build.species = "elf";
+  });
+  const coins = await next("save");
+  assert.deepEqual(coins.request.change, { operation: "change-coins", coin: "gp", amount: 1 });
+  assert.equal(coins.request.inputs, undefined);
+  // The phone healed the character meanwhile.
+  const healed = edited((input) => {
+    input.play.currency.gp = 11;
+    input.play.hp = 9;
+  }, played);
+  await coins.answer(answer(healed, 5));
+  const build = await next("save");
+  assert.equal(build.request.operation, "build");
+  assert.equal(build.request.expectedRevision, 5);
+  assert.equal(build.request.inputs?.build.species, "elf");
+  await build.answer(
+    answer(
+      edited((input) => {
+        input.build.species = "elf";
+      }, healed),
+      6,
+    ),
+  );
+  assert.equal(saves().length, 2);
+  assert.equal(session.state.message, "Saved");
+  assert.equal(session.state.input.play.hp, 9);
+});
+
+void test("hit points only a new level allows are saved after the level", async (t) => {
+  const { session, next, edit, saves } = await sheet(t);
+  edit((input) => {
+    input.play.hp = 30;
+    input.build.levels.push({ id: "two", classId: "fighter" });
+  });
+  const early = await next("save");
+  assert.equal(early.request.change?.operation, "set-hp");
+  const reason = "Current HP cannot exceed the effective maximum (20).";
+  await early.answer(answer(played, 3, { status: "invalid", message: reason }));
+  const build = await next("save");
+  assert.equal(build.request.operation, "build");
+  assert.equal(build.request.inputs?.play.hp, played.play.hp);
+  const levelled = edited((input) => {
+    input.build.levels.push({ id: "two", classId: "fighter" });
+  }, played);
+  await build.answer(answer(levelled, 4));
+  const late = await next("save");
+  assert.deepEqual(late.request.change, { operation: "set-hp", amount: 30 });
+  await late.answer(answer(session.state.input, 5));
+  assert.equal(saves().length, 3);
+  assert.equal(session.state.message, "Saved");
+  assert.deepEqual(session.state.ruleNotes, []);
+});
+
+void test("a build the rules refuse stays on the page while play is saved", async (t) => {
+  const { session, next, edit } = await sheet(t);
+  edit((input) => {
+    input.build.baseScores.STR = 99;
+  });
+  const message = "This change is outside the character rules.";
+  await (await next("save")).answer(answer(played, 3, { status: "invalid", message }));
+  assert.equal(session.state.blocked, true);
+  edit((input) => {
+    input.play.currency.gp = 12;
+  });
+  const coins = await next("save");
+  assert.equal(coins.request.change?.operation, "change-coins");
+  const richer = edited((input) => {
+    input.play.currency.gp = 12;
+  }, played);
+  await coins.answer(answer(richer, 4));
+  const build = await next("save");
+  assert.equal(build.request.operation, "build");
+  await build.answer(answer(richer, 4, { status: "invalid", message }));
+  assert.equal(session.state.message, message);
+  assert.equal(session.state.blocked, true);
+  assert.equal(session.state.base.play.currency.gp, 12);
+  assert.equal(session.state.input.build.baseScores.STR, 99);
+});
+
+void test("half a coin waits on the page with its reason", async (t) => {
+  const { session, edit, saves, next } = await sheet(t);
+  edit((input) => {
+    input.play.currency.gp = 2.5;
+  });
+  await settle();
+  assert.equal(saves().length, 0);
+  assert.equal(session.state.blocked, true);
+  assert.equal(session.state.message, "Enter a whole number of 0 or more.");
+  assert.equal(required(session.state.ruleNotes[0]).target, "currency");
+  edit((input) => {
+    input.play.currency.gp = 2;
+  });
+  assert.deepEqual((await next("save")).request.change, {
+    operation: "change-coins",
+    coin: "gp",
+    amount: -8,
+  });
+  assert.deepEqual(session.state.ruleNotes, []);
 });
 
 void test("an action is made on the character as it is now and sent again on its revision", async (t) => {

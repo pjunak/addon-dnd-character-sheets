@@ -76,7 +76,7 @@ func largeCharacter(t *testing.T, size int) model.Inputs {
 func TestCharacterDataOverTheEngineLimitIsTooLarge(t *testing.T) {
 	c, data, engine, meta := fixture(t)
 	input := largeCharacter(t, model.MaxRequestBytes)
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "largest-character", Inputs: &input})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "largest-character", Inputs: &input})
 	if err != nil || saved.Status != "ready" || data.writes != 1 {
 		t.Fatal("the largest character the Engine accepts was refused", saved.Status, saved.Message, err)
 	}
@@ -93,7 +93,7 @@ func TestCharacterDataOverTheEngineLimitIsTooLarge(t *testing.T) {
 	// The Engine is never asked to evaluate a payload it would refuse.
 	calls := engine.calls
 	larger := largeCharacter(t, model.MaxRequestBytes+1)
-	refused, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "larger-character", Inputs: &larger, ExpectedRevision: saved.Revision})
+	refused, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "larger-character", Inputs: &larger, ExpectedRevision: saved.Revision})
 	tooLarge(refused, err, model.MaxRequestBytes+1)
 	// A play command adds its change to the saved inputs.
 	change := playCommand(map[string]any{"operation": "rest", "rest": "short"})
@@ -139,7 +139,7 @@ func TestSavedSnapshotOverTheStorageLimitIsTooLarge(t *testing.T) {
 	for _, records := range []int{50, 120} {
 		c := New(data, evidenceEngine{engine, records})
 		c.now = original.now
-		response, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: fmt.Sprintf("evidence-%d", records), Inputs: &input, ExpectedRevision: data.revision})
+		response, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: fmt.Sprintf("evidence-%d", records), Inputs: &input, ExpectedRevision: data.revision})
 		if records == 50 && (err != nil || response.Status != "ready" || data.writes != 1) {
 			t.Fatal("a snapshot under the storage limit was refused", response.Status, response.Message, err)
 		}

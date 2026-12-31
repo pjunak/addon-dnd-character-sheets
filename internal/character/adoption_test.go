@@ -16,7 +16,7 @@ func savedAt(t *testing.T, hp int) (*Coordinator, *memoryData, *fakeEngine, *wor
 	engine.derived = func(model.Inputs) int { return 20 }
 	input := model.Blank()
 	input.Play.HP = hp
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "first-save", Inputs: &input})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "first-save", Inputs: &input})
 	if err != nil || saved.Status != "ready" || saved.State.Inputs.Play.HP != hp {
 		t.Fatalf("save: %+v %v", saved, err)
 	}
@@ -50,12 +50,12 @@ func TestRulesThatLeaveTheCharacterAsItWasAreAdoptedWithoutReview(t *testing.T) 
 
 	// The next change saves under the new rules, without an adoption request.
 	input := saved.State.Inputs
-	input.Play.HP = 12
+	input.Build.Lineage = "hill"
 	next, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "second-save", ExpectedRevision: saved.Revision, Inputs: &input})
 	if err != nil || next.Status != "ready" || next.RulesChanged || !reflect.DeepEqual(next.Adopted, wanted) {
 		t.Fatalf("save: %+v %v", next, err)
 	}
-	if data.writes != 2 || data.state.Rules.EngineGeneration != "engine-two" || data.state.Inputs.Play.HP != 12 || data.state.Projection.Sheet.Derived.MaxHP != 25 {
+	if data.writes != 2 || data.state.Rules.EngineGeneration != "engine-two" || data.state.Inputs.Build.Lineage != "hill" || data.state.Projection.Sheet.Derived.MaxHP != 25 {
 		t.Fatalf("the save did not store the adopted rules: %+v", data.state.Rules)
 	}
 	// Once stored there is nothing more to say.
@@ -122,7 +122,7 @@ func TestAnIssueTheSheetAlreadyHadDoesNotAskForReview(t *testing.T) {
 	c, _, engine, meta := fixture(t)
 	engine.notice = "unfinished-choice"
 	input := model.Blank()
-	if saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "first-save", Inputs: &input}); err != nil || saved.Status != "ready" {
+	if saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "first-save", Inputs: &input}); err != nil || saved.Status != "ready" {
 		t.Fatalf("save: %+v %v", saved, err)
 	}
 	engine.generation = "engine-two"

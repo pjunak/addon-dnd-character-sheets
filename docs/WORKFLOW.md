@@ -113,7 +113,7 @@ the sheet neither stores nor prints them.
 ## Saving and transfer
 
 There are no character history, undo, restore, draft, or manual save controls.
-The native worker provides `dnd5e.character` 4.3.0 to the add-on's own UI
+The native worker provides `dnd5e.character` 4.4.0 to the add-on's own UI
 (through the host's `services.own`) and writes only current schema-6.2.0 state. The host's `workerOnly` extension policy keeps browsers from
 bypassing authenticated commands without retaining snapshots.
 
@@ -129,9 +129,12 @@ does and carries in play (conditions, Inspiration, spent uses, coins, items,
 containers, quick-use pins, hit points, prepared spells) is saved as play
 commands, which the worker makes on the character as it is now, so a change
 someone else saved meanwhile is kept and coins or uses both sides changed add
-up. An edit of the build saves the inputs as a document. Disjoint concurrent fields can
-merge; overlapping edits stay pending with a visible conflict. Rejected values
-stay editable with their save blockers. Save feedback and retry actions remain
+up. An edit of the build saves the build alone and never touches play. Build
+edits of different things by two people merge; edits of the same thing stay
+pending with a visible conflict, and play is still saved. The same holds for a
+build the rules refuse: it stays on the page with its save blockers while hit
+points or coins are saved. A value that is not one yet, such as half a coin
+while it is typed, waits on the page with its reason. Save feedback and retry actions remain
 inside the active inventory/picker dialog when one is open, so the modal never
 hides recovery controls. Retry reuses the exact uncertain request
 before submitting newer edits. If another save displaced the receipt of a play

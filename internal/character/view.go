@@ -515,12 +515,13 @@ func (b *viewBuilder) view() View {
 				MaximumLevel: max(option.MaximumLevel, 1), CanAdd: option.CanAdd, Record: b.record(reference.Kind, reference.ID),
 			})
 		}
-		ready := b.live.Ready
+		ready, legal := b.live.Ready, saveable(*b.live)
 		view.Commands = []ViewCommand{
 			{Operation: Operation(model.PlayDamage), Needs: []string{"amount"}, Available: ready},
 			{Operation: Operation(model.PlayHeal), Needs: []string{"amount"}, Available: ready},
-			{Operation: Operation(model.PlaySetTemporaryHP), Needs: []string{"amount"}, Available: ready},
-			{Operation: Operation(model.PlaySetHP), Needs: []string{"amount"}, Available: ready},
+			// These need no finished character, only a legal one.
+			{Operation: Operation(model.PlaySetTemporaryHP), Needs: []string{"amount"}, Available: legal},
+			{Operation: Operation(model.PlaySetHP), Needs: []string{"amount"}, Available: legal && b.live.Sheet.Calculation != nil},
 			{Operation: Operation(model.PlayRest), Rest: model.RestShort, Available: ready},
 			{Operation: Operation(model.PlayRest), Rest: model.RestLong, Available: ready},
 		}

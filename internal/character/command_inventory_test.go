@@ -27,7 +27,7 @@ func packed(t *testing.T, c *Coordinator, meta *workerrpc.Meta) {
 	input.Play.ActiveFeatures = map[string]bool{"item:wand:glow": true, "rage": true}
 	input.Build.Spells.GrantChoices = map[string][]string{"item:wand:spell": {"light"}, "feat:initiate": {"guidance"}}
 	input.Build.Spells.CastingAbilities = map[string]string{"item:wand:spell": "INT"}
-	if saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "packed-character", Inputs: &input}); err != nil || saved.Status != "ready" {
+	if saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "packed-character", Inputs: &input}); err != nil || saved.Status != "ready" {
 		t.Fatalf("build: %+v %v", saved, err)
 	}
 }

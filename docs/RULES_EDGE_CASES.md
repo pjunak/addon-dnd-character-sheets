@@ -60,7 +60,7 @@ same ID keeps its own row.
 
 ## Temporary effect marks
 
-The worker always asks the Engine (`dnd5e.rules-engine` 6.1.0 or newer) for
+The worker always asks the Engine (`dnd5e.rules-engine` 6.2.0 or newer) for
 `temporaryEffects`. The marks travel in the response's `evaluation.sheet`,
 to the sheet and to other `dnd5e.character` clients, and are never saved:
 `projectionOf` drops them and `StoredSchema` leaves them out, so the stored
@@ -144,8 +144,14 @@ loses a race with another save is made again on what that save left. A caller
 that does not know whether its command was saved (the answer was lost) sends
 it again with the same `operationId` and the revision it last saw. The worker
 answers a command it saved last with its receipt, and makes one that names a
-revision only on that revision, so a command is never made twice. Document
-saves (`build`, grants, import) always name their revision.
+revision only on that revision, so a command is never made twice. A character
+whose sheet was removed takes a command only with the revision its removal
+left, so a page that missed the removal does not start an empty character.
+
+Everything else (`build`, `adopt-rules`, grants, import) names its revision. A
+`build` replaces only `inputs.build` and leaves play and grants as saved, also
+for a character's first save. `adopt-rules` carries all inputs, because edits
+wait on the page while changed rules are not adopted; grants carry none.
 
 `playable` is false when the view shows the saved sheet without the current
 rules: after changed rules that are not adopted, without compatible rules, for
@@ -153,8 +159,10 @@ a change the rules refused, and in a receipt that only confirms a repeated
 save. It then lists no castable spells, condition options, commands or marks;
 a client that needs them loads again. `ready` says whether the character is
 complete under the current rules. A legal unfinished build can still offer
-sheet-owned commands such as Inspiration. Engine play commands require a
-finished character. Check each command's `available` flag.
+sheet-owned commands such as Inspiration, and hit points, temporary hit points
+and prepared spells, which are also set while a character is built. The other
+Engine play commands require a finished character. Check each command's
+`available` flag.
 
 ## Inspiration
 
@@ -167,8 +175,7 @@ play operations preserve the value; no automatic awards or dice rerolls occur.
 
 The worker rejects an Engine result that drops or changes authored Inspiration.
 Provider-free display, print and export retain the value. Replacement imports
-carry explicit false and true values through the ordinary review. Concurrent
-disjoint fields may merge; conflicting explicit values remain pending.
+carry explicit false and true values through the ordinary review.
 
 ## Quick-use identity and consumption
 
@@ -196,9 +203,9 @@ instance's pin in one autosave, together with the uses, toggles, spell picks and
 casting ability its magic item owned (`item:<inventory id>:…` keys). While the
 entry exists, that state stays saved even when the item is inactive, so it is
 never offered for discarding. Missing or duplicate references from other
-clients/imports are rejected rather than silently repaired. Independent fields
-can merge, competing pin lists conflict, and a merge against a remotely deleted
-item remains pending for explicit unpinning; it cannot recreate the entry.
+clients/imports are rejected rather than silently repaired. Of two edited pin
+lists the later one is saved; one that names an item deleted meanwhile is
+refused and stays on the page for explicit unpinning.
 
 The coordinator rejects an Engine response that drops, reorders or substitutes
 pins. Incompatible providers leave saved state readable. Print/export
@@ -235,10 +242,10 @@ labels remain readable without a provider, and print/export retain membership.
 
 The worker rejects results that drop, rename, reorder or substitute groups or
 change membership. Engine validation rejects dangling memberships, invalid names,
-duplicate IDs and equipped assignments without normalization. Disjoint edits may
-merge; competing container or inventory arrays conflict. A concurrent removal can
-leave a merged assignment invalid: it remains pending for explicit unassignment,
-never a silent recreation. Reviewed replacement import uses the same validation.
+duplicate IDs and equipped assignments without normalization. Each container and
+entry changes by its own command, so edits of different ones never collide.
+Putting an item into a container removed meanwhile is refused and stays on the
+page for explicit unassignment, never a silent recreation. Reviewed replacement import uses the same validation.
 
 ## Body placement and source eligibility
 
@@ -259,9 +266,8 @@ Rest and recalculation preserve it. The worker rejects dropped/substituted
 placements in provider results except that exact final-unit transition.
 
 A removed source option leaves a visible unavailable selection which can be
-cleared for repair; no default replacement is saved. Disjoint edits can merge,
-but competing inventory changes retain pending input for conflict resolution,
-including remote item deletion. Lost responses retry the exact request.
+cleared for repair; no default replacement is saved. Editing an item another
+editor deleted is refused. Lost responses retry the exact request.
 Saved reading, print and replacement export/import retain placement without
 a provider.
 
@@ -299,7 +305,7 @@ state do not gain default fields.
 
 ## Automatic saving
 
-`dnd5e.character` 4.3.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
+`dnd5e.character` 4.4.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
 using `character.v3` / `character-response.v3`. There is no history, revision
 lookup, comparison or restoration. Transfers contain the current character
 only; there is no browser draft or frozen-import store.
@@ -343,32 +349,42 @@ raising the maximum never heals. Other authored play state is preserved unless e
 changed. Amending/revoking a DM grant replaces or removes its current entry,
 without retaining superseded grants.
 
-The browser serializes and coalesces pending edits. When [play
-commands](#play-commands) make the whole difference between the page's inputs
-and the saved ones, and a sheet is saved under adopted rules, the session
-saves the difference as those commands, one at a time (`playCommands` in
-`src/character-commands.ts`): counts go as amounts, each answer is the
-character as it is now, and edits a command did not carry stay on the page and
-follow. That covers conditions, Inspiration, spent uses, coins, the inventory
-with its containers and pins, and, for a finished character, hit points and
-prepared spells through the Engine's `set-hp`, `set-temporary-hp` and
-`select-spell`. Any other difference (the build, a reordered inventory, hit
-points of an unfinished character) saves the inputs as a document. Independent concurrent fields
-can rebase automatically; overlapping fields/arrays remain pending with a visible
-conflict. Rejected autosaves keep the input, show the Engine's save blockers and
-retain the active text field/caret. A newer correction continues automatically
-when an older rejected request finishes. Accepted choice withdrawals are merged
-with later edits so withdrawn selections cannot silently return.
+The browser serializes and coalesces pending edits and saves play and the build
+apart (`playEdits` in `src/character-commands.ts`). What differs in play goes
+as [play commands](#play-commands), one at a time: counts go as amounts, each
+answer is the character as it is now, and edits a command did not carry stay
+on the page and follow. That covers conditions, Inspiration, spent uses, coins,
+the inventory with its containers and pins, and hit points and prepared spells
+through the Engine's `set-hp`, `set-temporary-hp` and `select-spell`. What
+differs in the build goes as a `build`. A value that is not one yet (a level of
+0, half a coin) is held on the page with its reason and sent once it is one.
+Hands, feature switches and Concentration change only by their own commands,
+so an edit of them on the page fails instead of being passed over.
+
+When the rules refuse one part, the other is still saved, and the refused one
+is tried once more after it: a new level can allow more hit points, an item its
+spells. What is refused then stays on the page with the Engine's save blockers
+and the active text field and caret. A newer correction continues automatically
+when an older rejected request finishes.
+
+`rebaseCharacter` (`src/character-merge.ts`) carries the page's edits over to
+what another editor saved. Play edits are made again as their commands, so
+amounts add up and nothing is lost. Build edits merge value by value; a value
+both changed keeps the page's edit pending with a visible conflict, while play
+is still saved. Accepted choice withdrawals are merged with later edits so
+withdrawn selections cannot silently return.
+
+While changed rules wait for adoption every edit waits with them. The page
+sends all inputs as `adopt-rules` without `adoptRules`, which saves nothing and
+answers how the current rules see them.
 
 An uncertain autosave retains its exact operation ID, expected revision and
-inputs for Retry; a command is then sent with that revision, which it did not
+content for Retry; a command is then sent with that revision, which it did not
 name the first time. Newer edits wait for that request's acknowledgment before a
 new save is sent. The worker recognizes its last accepted operation; if another
-editor has since written, document edits follow ordinary conflict handling.
+editor has since written, a build follows ordinary conflict handling.
 A repeated play command that conflicts stays pending with its original ID
-and revision until reload. The same guard applies when a command succeeded
-but a newer edit on the page conflicts with the returned character.
-Even an unchanged balance can mean one editor
+and revision until reload. Even an unchanged balance can mean one editor
 added coins and another spent them. Rebasing could apply the amount twice.
 An acknowledgment without evaluation triggers a read to refresh guidance.
 An unchanged revision with no warning retains the visible Saved acknowledgment

@@ -13,7 +13,7 @@ func TestGrantRepairKeepsValidSpellsAndRejectsNewInvalidInput(t *testing.T) {
 	input.Build.Spells.CastingAbilities = map[string]string{"first": "INT"}
 	input.Play.ResourceUses = map[string]int{"first": 1, "second": 1}
 	input.Play.ActiveFeatures = map[string]bool{"first": true}
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "spell-original", Inputs: &input})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "spell-original", Inputs: &input})
 	if err != nil || saved.Status != "ready" {
 		t.Fatal(saved, err)
 	}
@@ -75,7 +75,7 @@ func TestLevelRemovalWithdrawsTheSubclassAndSpellsTheEngineNames(t *testing.T) {
 	input.Build.Subclasses = map[string]string{"fighter": "champion", "rogue": "thief"}
 	input.Build.Spells.Cantrips = map[string][]string{"wizard": {"spark"}, "cleric": {"light"}}
 	input.Play.PreparedSpells = map[string][]string{"wizard": {"ward"}}
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "levels-original", Inputs: &input})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "levels-original", Inputs: &input})
 	if err != nil || saved.Status != "ready" {
 		t.Fatal(saved, err)
 	}

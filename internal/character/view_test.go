@@ -409,6 +409,27 @@ func TestACharacterThatIsNotReadyAcceptsNoCommand(t *testing.T) {
 	}
 }
 
+// Hit points and prepared spells are also set while a character is built.
+func TestAnUnfinishedLegalCharacterTakesHitPoints(t *testing.T) {
+	result := wardenResult()
+	result.Ready, result.Guidance.CanSave = false, true
+	available := func() map[Operation]bool {
+		operations := map[Operation]bool{}
+		for _, command := range viewOf(result.Sheet, result.Inputs, result.Evidence, &result).Commands {
+			operations[command.Operation] = command.Available
+		}
+		return operations
+	}
+	if got := available(); !got[Operation(model.PlaySetHP)] || !got[Operation(model.PlaySetTemporaryHP)] || got[Operation(model.PlayDamage)] || got[Operation(model.PlayRest)] {
+		t.Fatalf("available: %v", got)
+	}
+	// Without a class there is no maximum to set them against.
+	result.Sheet = model.Sheet{Status: model.SheetNeedsChoices}
+	if got := available(); got[Operation(model.PlaySetHP)] || !got[Operation(model.PlaySetTemporaryHP)] {
+		t.Fatalf("available without a class: %v", got)
+	}
+}
+
 // Without the current rules the view shows the saved sheet and accepts
 // nothing: no spells to cast, no condition options, no commands, no marks.
 func TestASavedSheetWithoutRulesIsShownButNotPlayable(t *testing.T) {
@@ -522,7 +543,7 @@ func TestAPlayAnswerCarriesTheViewInsteadOfTheStateAndEvaluation(t *testing.T) {
 	}
 	input := model.Blank()
 	input.Play.Currency["gp"] = 7
-	saved, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "first-save", Inputs: &input, View: true})
+	saved, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "first-save", Inputs: &input, View: true})
 	if err != nil || saved.Status != "ready" || saved.State != nil || saved.Evaluation != nil || saved.View == nil || !saved.View.Playable || saved.Revision != 1 {
 		t.Fatalf("save: %+v %v", saved, err)
 	}

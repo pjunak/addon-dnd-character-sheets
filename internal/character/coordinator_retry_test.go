@@ -36,7 +36,7 @@ func TestCommandRetryAfterLostCommitAndWorkerRestart(t *testing.T) {
 			input.Play.QuickUse = []string{"supplies"}
 			input.Play.Containers = []model.Container{{ID: "pack", Name: "Pack"}}
 			input.Play.Inventory[0].ContainerID = "pack"
-			if _, err := invoke(t, c, meta, "save", Request{Operation: "build", OperationID: "initial-character", Inputs: &input}); err != nil {
+			if _, err := invoke(t, c, meta, "save", Request{Operation: "adopt-rules", OperationID: "initial-character", Inputs: &input}); err != nil {
 				t.Fatal(err)
 			}
 			loss := &lostReplyData{memoryData: data}

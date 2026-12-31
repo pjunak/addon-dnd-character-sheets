@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blank, mergeCharacter } from "#web/character-client";
 import { assignBodyPlacement, moveEquipment, stowAndUnattune } from "#web/character-inventory";
 import type { Item } from "#web/character-model";
 import { required } from "./support/helpers.mts";
@@ -42,18 +41,4 @@ void test("placement uses current guidance and explicit moves preserve owned sta
   assert.equal(Object.hasOwn(required(inventory[1]), "bodyPlacement"), false);
   assert.equal(required(inventory[1]).id, required(before[1]).id);
   assert.equal(required(inventory[1]).notes, required(before[1]).notes);
-});
-
-void test("placement preserves whole-inventory conflict semantics and disjoint edits", () => {
-  const base = blank();
-  base.play.inventory = [item("one", "body")];
-  const local = structuredClone(base),
-    remote = structuredClone(base);
-  required(local.play.inventory[0]).bodyPlacement = "other";
-  remote.play.currency.gp = 12;
-  const result = mergeCharacter(base, local, remote);
-  assert.equal(required(required(result).play.inventory[0]).bodyPlacement, "other");
-  assert.equal(required(result).play.currency.gp, 12);
-  required(remote.play.inventory[0]).bodyPlacement = "neck";
-  assert.equal(mergeCharacter(base, local, remote), undefined);
 });
