@@ -1,16 +1,16 @@
 # Character building and play
 
 The host owns profiles, portraits and campaign relationships. Character Sheets
-adds a rules-calculated workspace. Compact uses a six-tab layout:
+adds a rules-calculated workspace. It has six tabs:
 Sheet, Combat, Equipment, Spells, Builder and Tools in a left rail. Tools sits
-at the bottom, with Builder just above it. Compact fits up to 1,360 px within the
-host article; Classic retains its 1,120 px, five-tab arrangement. Compact places
+at the bottom, with Builder just above it. It fits up to 1,360 px within the
+host article. The sheet places
 attributes/skills on the right and inventory/currency in Equipment. The host
 shows no visible character heading; the sheet shows the name instead. When
 space is too narrow relative to text size, the vertical navigation stacks above
 the sheet so enlarged text and recovery controls remain readable.
 
-The Compact desktop frame fills the viewport below the host's header. Each tab
+The desktop frame fills the viewport below the host's header. Each tab
 scrolls inside it and keeps its scroll position across saves and tab changes,
 so the page height never changes with the tab. The visible panel stays mounted
 during resize, preserving focus and native input state. Narrow screens use normal
@@ -32,8 +32,7 @@ owns persistence and the remaining table-adjudication boundary.
 ## Building a character over a campaign
 
 The Builder is the character's ordered progression. Character contains origin,
-base abilities and origin choices. Compact puts Origin before ability scores.
-Classic retains a separate Levels view. Each class
+base abilities and origin choices. Origin comes before ability scores. Each class
 has its own tab for its levels and granted choices; the Add class tab offers
 additional classes allowed by the rules. Earlier decisions can be changed later. DM given
 has its own Builder tab. Progress starts expanded on the left; narrow screens
@@ -60,7 +59,7 @@ entries. The Backpack editor creates, renames and removes groups; inventory and
 the existing item picker share destination options. Removing a group keeps its
 items, and equipping explicitly clears membership. These groups add no physical
 items or carrying-capacity rules. Their names and contents remain readable in
-saved output and print without a rules provider. Compact's Equipment tab opens
+saved output and print without a rules provider. The Equipment tab opens
 Backpack as a floating dialog with search, compartment filtering and sorting.
 The shared item picker preserves that context on return. New instances are the
 default; explicitly selecting an existing carried stack changes only its
@@ -72,7 +71,7 @@ or bonuses. Stowing, zero quantity and final-unit consumption clear placement
 atomically; ordinary stowing preserves attunement. Old characters gain no
 default assignments, and saved display, print/export and replacement imports
 retain the field without a provider. The mannequin exposes ten placements with
-source-backed candidates; Other worn is a dynamic list. Compact's Equipment
+source-backed candidates; Other worn is a dynamic list. The Equipment
 tab joins both in one **Worn and held** list: wearing an item from a line, from
 **Wear or hold something** or from its Backpack row equips it and gives it its
 first source-backed place, and the figure changes that place.
@@ -85,13 +84,12 @@ stays visibly suspended. Releasing the grip restores only an unchanged and still
 eligible instance; otherwise the hand stays free with an explanation. Reload,
 provider-free reading, print and transfer preserve those identities. No turn or
 action costs are tracked. The controls use shared host fields, button styling,
-focus keys and saved-rule details in both layouts. Compact's Equipment tab
+focus keys and saved-rule details. The Equipment tab
 sends the same hand commands from its Main hand and Off hand lines and from
 **Hold**; under a two-handed grip the Off hand line offers nothing.
 
-Compact gives each tab a context bar led by the character's name; Builder
-shows the name atop its progress card, Tools leads its toolbar with it and
-Classic gives it a line of its own. Sheet and Combat share the HP block;
+Each tab has a context bar led by the character's name; Builder
+shows the name atop its progress card, Tools leads its toolbar with it. Sheet and Combat share the HP block;
 current HP is directly rewritable or takes `-N`, `+N` and `=N` instructions,
 and temporary HP remains editable. Conditions, the D20 adjustment and rests
 share the bar's status row. Combat shows ability modifiers and saves in its

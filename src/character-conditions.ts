@@ -1,19 +1,8 @@
 import type { Inputs, Projection, Reference } from "./character-model.js";
-import type { SheetView } from "./character-sheet.js";
 import { object, rows, text } from "./character-client.js";
 import { translator } from "./character-locale.js";
 import { spellSourceLabel } from "./character-spells.js";
-import {
-  button,
-  combo,
-  el,
-  field,
-  numberInput,
-  panel,
-  rule,
-  signed,
-  styled,
-} from "./character-ui.js";
+import { el, panel, rule, signed, styled } from "./character-ui.js";
 import { rulesTarget } from "./character-rule-notes.js";
 
 export function conditionName(
@@ -157,77 +146,6 @@ export function conditionsRead(
     root.append(
       el("small", t("Review conditions after resting. Adjust any remaining effects at the table.")),
     );
-  }
-  return root;
-}
-
-export function conditions(view: SheetView): HTMLElement {
-  const t = translator(view.locale),
-    root = conditionsRead(view.input, view.projection, view.locale),
-    options = rows(view.conditions["options"]);
-  if (!view.canEditConditions) return root;
-  for (const row of root.querySelectorAll<HTMLElement>("[data-condition-id]:not([data-granted])")) {
-    const id = row.dataset["conditionId"]!,
-      condition = view.input.play.conditions!.find((value) => value.id === id)!;
-    const option = options.find((value) => value["id"] === id),
-      name = conditionName(option ?? {}, view.locale, id);
-    if (Number(option?.["maximumLevel"]) > 1) {
-      const level = numberInput(
-        condition.level,
-        (value) => {
-          condition.level = value ?? 0;
-          view.change();
-        },
-        1,
-        Number(option!["maximumLevel"]),
-      );
-      level.dataset["focusKey"] = "conditions/" + id + "/level";
-      row
-        .querySelector(":scope > span")
-        ?.replaceWith(field("conditions/" + id + "/level", t("{0} level", [name]), level));
-    }
-    const remove = button(
-      t("Remove {0}", [name]),
-      () => {
-        root.querySelector<HTMLElement>("[data-focus-key='conditions/heading']")?.focus();
-        view.input.play.conditions = view.input.play.conditions!.filter((value) => value.id !== id);
-        view.change();
-        view.refresh();
-      },
-      false,
-      "conditions/" + id + "/remove",
-    );
-    row.append(remove);
-  }
-  if (view.conditions["available"] !== true) {
-    root.append(el("p", t("Condition choices are unavailable in the selected rules.")));
-    return root;
-  }
-  const available = options.filter(
-    (option) =>
-      option["canAdd"] === true &&
-      !view.input.play.conditions?.some((value) => value.id === option["id"]),
-  );
-  if (available.length) {
-    const picker = combo(
-      "",
-      [
-        { id: "", label: t("Choose a condition") },
-        ...available.map((option) => ({
-          id: String(option["id"]),
-          label: conditionName(option, view.locale, String(option["id"])),
-        })),
-      ],
-      (id) => {
-        if (!id || view.input.play.conditions?.some((value) => value.id === id)) return;
-        view.input.play.conditions = [...(view.input.play.conditions ?? []), { id, level: 1 }];
-        view.change();
-        view.refresh();
-      },
-      t,
-    );
-    picker.querySelector("select")!.dataset["focusKey"] = "conditions/add";
-    root.append(field("conditions/add", t("Add condition"), picker));
   }
   return root;
 }

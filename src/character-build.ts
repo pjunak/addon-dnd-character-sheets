@@ -30,7 +30,6 @@ import {
 import { rulesTarget } from "./character-rule-notes.js";
 
 export interface BuildView {
-  compact?: boolean;
   locale: string;
   input: Inputs;
   evaluation: Result | undefined;
@@ -69,13 +68,10 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
     if (render) view.refresh();
   };
   if (active === "character") {
-    const foundation = rulesTarget(
-      panel(t(view.compact ? "Ability scores" : "Character")),
-      "abilities",
-    );
+    const foundation = rulesTarget(panel(t("Ability scores")), "abilities");
     foundation.classList.add("character-foundation");
-    const origin = view.compact ? panel(t("Origin")) : foundation;
-    if (view.compact) origin.classList.add("character-foundation");
+    const origin = panel(t("Origin"));
+    origin.classList.add("character-foundation");
     const pointBuy = object(plan["pointBuy"]),
       costs = object(pointBuy["cost"]),
       minimum = Number(pointBuy["min"]),
@@ -250,8 +246,7 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
           ),
         );
     }
-    if (view.compact) root.append(origin);
-    root.append(foundation);
+    root.append(origin, foundation);
     const choices = rulesTarget(panel(t("Granted choices")), "choices", "build");
     for (const key of ["creationChoices", "creationAbilityChoices"] as const)
       for (const descriptor of rows(plan[key]))
@@ -283,120 +278,111 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
       build.levels.splice(index, 1);
     }, true);
   const currentClass = classes.find((row) => row["classId"] === active),
-    title = active === "levels" ? t("Levels") : text(currentClass?.["name"], active),
+    title = text(currentClass?.["name"], active),
     levels = rulesTarget(panel(title), "levels");
   let classLevel = 0;
   build.levels.forEach((level, index) => {
-    if (active !== "levels" && level.classId !== active) return;
+    if (level.classId !== active) return;
     classLevel++;
     const row = styled("details", "dse-build-level");
     row.open = true;
     row.id = "character-level-" + encodeURIComponent(level.id);
     row.dataset["builderTarget"] = "class:" + level.classId;
     row.dataset["detailsKey"] = "level/" + level.id;
-    const name = text(
-      catalogRecord(view.catalogs.get("class"), level.classId)?.value["name"],
-      level.classId,
-    );
     row.append(
       styled(
         "summary",
         "dse-build-level-head",
-        el("strong", t("Level {0}", [active === "levels" ? index + 1 : classLevel])),
-        el("span", active === "levels" ? name : t("Character level {0}", [index + 1])),
+        el("strong", t("Level {0}", [classLevel])),
+        el("span", t("Character level {0}", [index + 1])),
       ),
     );
-    if (active !== "levels") {
-      for (const feature of rows(
-        rows(currentClass?.["levels"]).find((value) => Number(value["level"]) === classLevel)?.[
-          "features"
-        ],
-      ))
-        row.append(
-          rule(
-            String(feature["label"] ?? feature["id"]),
-            { kind: "feature", id: String(feature["id"]) },
-            undefined,
-            text(feature["summary"]),
-          ),
-        );
-      for (const descriptor of rows(plan["classChoices"]).filter(
-        (choice) =>
-          choice["classId"] === active &&
-          Number(object(choice["source"])["level"] ?? choice["level"] ?? 1) === classLevel,
-      ))
-        row.append(choiceView(descriptor, object(guidance[String(descriptor["id"])]), view));
-      if (
-        classLevel === Number(currentClass?.["subclassLevel"]) &&
-        rows(currentClass?.["subclasses"]).length
-      )
-        row.append(
-          builderTarget(
-            "subclass:" + active,
-            field(
-              "classes/" + active + "/subclass",
-              t("Subclass"),
-              combo(
-                build.subclasses[active] ?? "",
-                guidanceOptions(currentClass?.["subclasses"]),
-                (value) =>
-                  update(() => {
-                    build.subclasses[active] = value;
-                  }, true),
-                t,
-              ),
-            ),
-          ),
-        );
-      if (index > 0) {
-        row.append(
+    for (const feature of rows(
+      rows(currentClass?.["levels"]).find((value) => Number(value["level"]) === classLevel)?.[
+        "features"
+      ],
+    ))
+      row.append(
+        rule(
+          String(feature["label"] ?? feature["id"]),
+          { kind: "feature", id: String(feature["id"]) },
+          undefined,
+          text(feature["summary"]),
+        ),
+      );
+    for (const descriptor of rows(plan["classChoices"]).filter(
+      (choice) =>
+        choice["classId"] === active &&
+        Number(object(choice["source"])["level"] ?? choice["level"] ?? 1) === classLevel,
+    ))
+      row.append(choiceView(descriptor, object(guidance[String(descriptor["id"])]), view));
+    if (
+      classLevel === Number(currentClass?.["subclassLevel"]) &&
+      rows(currentClass?.["subclasses"]).length
+    )
+      row.append(
+        builderTarget(
+          "subclass:" + active,
           field(
-            "level/" + level.id + "/hp-gain",
-            t("HP gain"),
-            select(
-              level.hitPoints === undefined ? "fixed" : "rolled",
-              [
-                { id: "fixed", label: t("Fixed") },
-                { id: "rolled", label: t("Recorded roll") },
-              ],
+            "classes/" + active + "/subclass",
+            t("Subclass"),
+            combo(
+              build.subclasses[active] ?? "",
+              guidanceOptions(currentClass?.["subclasses"]),
               (value) =>
                 update(() => {
-                  if (value === "rolled") level.hitPoints = 1;
-                  else delete level.hitPoints;
+                  build.subclasses[active] = value;
                 }, true),
               t,
             ),
           ),
-        );
-        if (level.hitPoints !== undefined)
-          row.append(
-            field(
-              "level/" + level.id + "/hit-die",
-              t("Recorded hit-die roll"),
-              stepper(
-                () => level.hitPoints!,
-                (value) =>
-                  update(() => {
-                    level.hitPoints = value;
-                  }),
-                1,
-                Number(currentClass?.["hitDieMax"]),
-                t,
-              ),
+        ),
+      );
+    if (index > 0) {
+      row.append(
+        field(
+          "level/" + level.id + "/hp-gain",
+          t("HP gain"),
+          select(
+            level.hitPoints === undefined ? "fixed" : "rolled",
+            [
+              { id: "fixed", label: t("Fixed") },
+              { id: "rolled", label: t("Recorded roll") },
+            ],
+            (value) =>
+              update(() => {
+                if (value === "rolled") level.hitPoints = 1;
+                else delete level.hitPoints;
+              }, true),
+            t,
+          ),
+        ),
+      );
+      if (level.hitPoints !== undefined)
+        row.append(
+          field(
+            "level/" + level.id + "/hit-die",
+            t("Recorded hit-die roll"),
+            stepper(
+              () => level.hitPoints!,
+              (value) =>
+                update(() => {
+                  level.hitPoints = value;
+                }),
+              1,
+              Number(currentClass?.["hitDieMax"]),
+              t,
             ),
-          );
-      }
+          ),
+        );
     }
     row.append(button(t("Remove level"), () => remove(index), false));
     levels.append(row);
   });
-  if (active !== "levels")
-    levels.append(
-      button(t("Add level"), () => add(active), !available.some((option) => option.id === active)),
-    );
-  if (!build.levels.length) levels.append(el("p", t("Use + to choose your first class.")));
-  root.append(levels);
-  if (active !== "levels") root.append(...classReplacements(view, active));
+  levels.append(
+    button(t("Add level"), () => add(active), !available.some((option) => option.id === active)),
+  );
+  root.append(levels, ...classReplacements(view, active));
   return root;
 }
 

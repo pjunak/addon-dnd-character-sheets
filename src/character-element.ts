@@ -4,15 +4,11 @@ import { translator } from "./character-locale.js";
 import { feedbackMessage } from "./character-feedback.js";
 import type { Wording } from "./character-locale.js";
 import { playActions } from "./character-play.js";
-import { quickUse } from "./character-quick-use.js";
-import { conditions } from "./character-conditions.js";
-import { handControls } from "./character-hands.js";
 import {
   compactEquipment,
   compactNavigation,
   compactSheet,
   compactSpellBar,
-  concentrationChip,
   figureWindow,
   restWindow,
   type CompactActions,
@@ -20,24 +16,8 @@ import {
 import { floatWindow, type WindowGeometry } from "./character-window.js";
 import { backpackDialog, newBackpackState, type BackpackState } from "./character-backpack.js";
 import { CompactFrame } from "./character-frame.js";
-import {
-  abilityRail,
-  backpack,
-  characterName,
-  combatDetails,
-  preferredLayout,
-  vitals,
-  type Layout,
-  type SheetView,
-} from "./character-sheet.js";
-import {
-  appendEquipment,
-  attuneEquipment,
-  equipmentReason,
-  equipmentSlot,
-  moveEquipment,
-  type EquipmentSlot,
-} from "./character-inventory.js";
+import { characterName, type SheetView } from "./character-sheet.js";
+import { appendEquipment } from "./character-inventory.js";
 import { equipmentPicker } from "./character-equipment.js";
 import {
   builderDestination,
@@ -144,11 +124,9 @@ export function defineCharacterElement(
     #tab: Tab = "sheet";
     #catalogs = new Map<string, CatalogRecord[]>();
     #dialog: HTMLDialogElement | undefined;
-    #layout: Layout = "compact";
     #builderNav: BuilderNavigation = { tab: "character", target: "", open: true };
     #spellPickers = new Map<string, SpellPickerState>();
     #playFilter: PlayFilterState = { query: "", level: "", kind: "" };
-    #spellManagementOpen = false;
     #pack: BackpackState = newBackpackState();
     #packReturnFocus = "storage/open";
     #dialogContent: (() => Node[]) | undefined;
@@ -170,7 +148,6 @@ export function defineCharacterElement(
       if (previous?.host.key !== value.host.key) {
         this.#spellPickers.clear();
         this.#playFilter = { query: "", level: "", kind: "" };
-        this.#spellManagementOpen = false;
         this.#pack = newBackpackState();
         this.#packReturnFocus = "storage/open";
         this.#details.clear();
@@ -279,7 +256,6 @@ export function defineCharacterElement(
       let recovered = false;
       await this.#session.guard(async () => {
         const loaded = await this.#session.read();
-        this.#layout = preferredLayout(localStorage, loaded.saved.actorId, this.#key);
         if (!loaded.saved.state) this.#tab = "builder";
         if (loaded.recovered) {
           recovered = true;
@@ -454,7 +430,6 @@ export function defineCharacterElement(
     }
     #view(): BuildView {
       return {
-        compact: this.#layout === "compact",
         locale: this.#context?.host.locale ?? "en",
         input: this.#input,
         evaluation: this.#evaluation,
@@ -479,8 +454,6 @@ export function defineCharacterElement(
         const state = this.#spellPickers.get(picker.dataset["spellPicker"]!);
         if (state) state.open = picker.open;
       }
-      const management = this.querySelector<HTMLDetailsElement>("[data-spell-management]");
-      if (management) this.#spellManagementOpen = management.open;
       const rail = this.querySelector<HTMLDetailsElement>(".dse-build-rail");
       if (rail) this.#builderNav.open = rail.open;
       const focused =
@@ -491,8 +464,7 @@ export function defineCharacterElement(
         focused instanceof HTMLTextAreaElement || focused instanceof HTMLInputElement
           ? { start: focused.selectionStart, end: focused.selectionEnd }
           : undefined;
-      const root = styled("section", "dnd-sheet-shell dse-layout-" + this.#layout);
-      this.dataset["layout"] = this.#layout;
+      const root = styled("section", "dnd-sheet-shell");
       if (!this.#saved) {
         const { message, busy } = this.#session.state;
         const status = el("p", this.#feedback(message || "Loading character…"));
@@ -503,15 +475,7 @@ export function defineCharacterElement(
         this.prepend(root);
         return;
       }
-      if (this.#layout === "classic" && this.#tab === "equipment") this.#tab = "sheet";
-      const options = [
-        "sheet",
-        "combat",
-        ...(this.#layout === "compact" ? ["equipment"] : []),
-        "spells",
-        "builder",
-        "tools",
-      ].map((id) => ({
+      const options = ["sheet", "combat", "equipment", "spells", "builder", "tools"].map((id) => ({
         id,
         label: this.#t(
           (
@@ -538,7 +502,7 @@ export function defineCharacterElement(
         "vertical",
       );
       nav.classList.add("dnd-sheet-tabs");
-      if (this.#layout === "compact") compactNavigation(nav);
+      compactNavigation(nav);
       const status = styled("div", "dnd-save-status");
       status.dataset["characterStatus"] = "";
       status.dataset["focusKey"] = "save-status";
@@ -616,7 +580,7 @@ export function defineCharacterElement(
         this.#t("Against the rules"),
         this.#feedback,
       );
-      if (this.#layout === "compact") this.#frame.connect(root, this.#tab);
+      this.#frame.connect(root, this.#tab);
     }
     #tabPanel(tab: Tab): HTMLElement {
       const view = this.#sheetView(),
@@ -631,18 +595,14 @@ export function defineCharacterElement(
       else if (tab === "tools") content.append(this.#tools());
       else if (tab === "spells")
         content.append(
-          this.#layout === "classic"
-            ? vitals(view)
-            : compactSpellBar(view, this.#saved?.state ? actions.prepare : undefined),
+          compactSpellBar(view, this.#saved?.state ? actions.prepare : undefined),
           this.#spells(),
         );
       else if (tab === "equipment") content.append(compactEquipment(view, actions));
-      else if (this.#layout === "compact")
-        content.append(compactSheet(view, tab === "combat", actions));
       else {
-        const main = styled("div", "dse-cols-main", vitals(view));
-        if (!this.#saved?.state)
-          main.append(
+        content.append(compactSheet(view, tab === "combat", actions));
+        if (!this.#saved?.state && tab === "sheet")
+          content.prepend(
             panel(
               this.#t("Create your character"),
               el("p", this.#t("Choose your origin, abilities and first class to start building.")),
@@ -652,17 +612,7 @@ export function defineCharacterElement(
               }),
             ),
           );
-        main.append(
-          handControls(view, tab === "combat"),
-          quickUse(view),
-          tab === "combat" ? this.#combat() : backpack(view),
-        );
-        content.append(styled("div", "dse-cols", abilityRail(view), main));
       }
-      // Builder and Tools lead their own first row with the name; Classic tabs
-      // have no top bar, so the name gets a line of its own.
-      if (this.#layout === "classic" && tab !== "builder" && tab !== "tools")
-        content.prepend(characterName(view));
       return content;
     }
     get #access(): { edit: boolean; command: boolean } {
@@ -673,7 +623,6 @@ export function defineCharacterElement(
       const canPlay = commands && this.#evaluation?.ready === true && !!this.#saved?.state;
       return {
         locale: this.#context?.host.locale ?? "en",
-        layout: this.#layout,
         name: this.#name,
         input: this.#input,
         projection: withMarks(this.#saved?.state?.projection, this.#evaluation),
@@ -714,7 +663,6 @@ export function defineCharacterElement(
         change: this.#changed,
         refresh: () => this.#render(),
         addItem: () => this.#equipment(),
-        fillSlot: (slot) => this.#slot(slot),
         act: (change) => this.#perform({ ...this.#session.request("play"), change }),
       };
     }
@@ -884,87 +832,6 @@ export function defineCharacterElement(
       )
         target.setSelectionRange(selection[0], selection[1]);
     }
-    #slot(slot: EquipmentSlot): void {
-      const view = this.#sheetView(),
-        attuning = slot === "attuned";
-      const choices = this.#input.play.inventory.filter(
-        (item) =>
-          item.quantity > 0 &&
-          (attuning
-            ? item.location === "equipped" &&
-              !item.attuned &&
-              object(view.equipment[item.id])["attuneReason"] !== "not-required"
-            : item.location !== "equipped" &&
-              equipmentSlot(item, view.equipment, view.projection) === slot),
-      );
-      const picker = styled("div", "dnd-slot-picker");
-      for (const item of choices) {
-        const guidance = object(view.equipment[item.id]),
-          allowed = guidance[attuning ? "canAttune" : "canEquip"] === true;
-        const action = button(
-          item.name,
-          () => {
-            const changed = attuning
-              ? attuneEquipment(item, true, view.equipment)
-              : moveEquipment(
-                  this.#input.play.inventory,
-                  item.id,
-                  "equipped",
-                  view.equipment,
-                  view.projection,
-                );
-            if (changed) {
-              this.#changed();
-              this.#dialog?.close();
-              this.#render();
-            }
-          },
-          !allowed,
-        );
-        const row = styled("div", "dnd-equipment-choice", action),
-          reason = equipmentReason(
-            guidance[attuning ? "attuneReason" : "equipReason"],
-            view.locale,
-          );
-        if (!allowed && reason) {
-          const description = el("p", reason);
-          description.id = "equipment-reason-" + encodeURIComponent(item.id);
-          action.setAttribute("aria-describedby", description.id);
-          row.append(description);
-        }
-        picker.append(row);
-      }
-      this.#open(
-        attuning ? this.#t("Attune an item") : this.#t("Choose {0}", [this.#t(label(slot))]),
-        [
-          picker,
-          ...(attuning
-            ? [
-                el(
-                  "p",
-                  this.#t(
-                    "Equip an item before selecting it here. Moving an attuned item keeps its attunement until you explicitly end it.",
-                  ),
-                ),
-              ]
-            : []),
-          ...(!choices.length
-            ? [
-                el(
-                  "p",
-                  this.#t(
-                    this.#input.play.inventory.length
-                      ? "No other items are available for this slot."
-                      : "Add an item to your backpack first.",
-                  ),
-                ),
-              ]
-            : []),
-          button(this.#t("Add item"), () => this.#equipment()),
-        ],
-        "heading",
-      );
-    }
     #builder(navigation = this.#builderNav, pickers = this.#spellPickers): HTMLElement {
       const body = el("fieldset");
       body.disabled = !this.#access.edit;
@@ -973,7 +840,6 @@ export function defineCharacterElement(
       if (
         ![
           "character",
-          "levels",
           "spells",
           "add-class",
           "dm-given",
@@ -997,40 +863,7 @@ export function defineCharacterElement(
         characterName({ name: this.#name }),
       );
     }
-    #combat(): HTMLElement {
-      const view = this.#sheetView(),
-        root = styled("div", "dse-combat"),
-        rest = styled("div", "dnd-rest-controls");
-      for (const value of ["short", "long"] as const)
-        rest.append(
-          button(
-            this.#t("{0} rest", [this.#t(label(value))]),
-            () => view.act({ operation: "rest", rest: value }),
-            !view.canPlay,
-          ),
-        );
-      root.append(rest);
-      const concentration = concentrationChip(view);
-      if (concentration) root.append(concentration);
-      root.append(conditions(view), combatDetails(view));
-      if (this.#evaluation) {
-        const recovery = el("fieldset");
-        recovery.disabled = !view.canPlay;
-        recovery.append(
-          playActions(
-            this.#input,
-            this.#evaluation,
-            this.#catalogs.get("spell") ?? [],
-            (change) => view.act(change),
-            view.locale,
-            "recovery",
-          ),
-        );
-        root.append(recovery);
-      }
-      return root;
-    }
-    #spells(pickers = this.#spellPickers): HTMLElement {
+    #spells(): HTMLElement {
       const root = styled("div", "dnd-spell-browser"),
         view = this.#sheetView();
       const controls = el("fieldset");
@@ -1051,53 +884,11 @@ export function defineCharacterElement(
         controls.disabled = false;
         controls.append(savedSpellBook(this.#input, view.projection, view.locale));
       }
-      // Compact changes prepared spells in a window opened from the spell bar.
-      if (this.#layout === "compact") {
-        root.append(controls);
-        return root;
-      }
-      const choices = el("details", el("summary", this.#t("Manage spells"))),
-        fields = el("fieldset");
-      fields.disabled = !this.#access.edit;
-      choices.dataset["spellManagement"] = "";
-      choices.open = this.#spellManagementOpen;
-      fields.append(this.#spellChoices(pickers));
-      choices.append(fields);
-      root.append(controls, choices);
+      root.append(controls);
       return root;
     }
     #tools(): HTMLElement {
-      const tools = styled(
-        "div",
-        "character-toolbar",
-        characterName({ name: this.#name }),
-        field(
-          "tools/layout",
-          this.#t("Sheet layout"),
-          select(
-            this.#layout,
-            [
-              { id: "compact", label: this.#t("Compact") },
-              { id: "classic", label: this.#t("Classic") },
-            ],
-            (value) => {
-              if (!value) return;
-              this.#layout = value as Layout;
-              try {
-                localStorage.setItem(
-                  "dnd-character-layout:" + this.#saved?.actorId + ":" + this.#key,
-                  value,
-                );
-              } catch {
-                /* Session-only preference. */
-              }
-              this.#render();
-            },
-            this.#t,
-            { required: true },
-          ),
-        ),
-      );
+      const tools = styled("div", "character-toolbar", characterName({ name: this.#name }));
       if (this.#saved?.state)
         tools.append(
           button(

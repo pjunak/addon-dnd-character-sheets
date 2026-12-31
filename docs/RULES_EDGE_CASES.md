@@ -37,8 +37,7 @@ exports the character first and enters the changed part again.
 ## Authored conditions
 
 Optional `inputs.play.conditions` stores the Engine-owned `{id,level}` DTO.
-Compact and Classic Combat use one shared condition panel, borrowed combobox,
-native level input and explicit removal actions. Current condition levels,
+The status row adds a condition, steps its level and removes it. Current condition levels,
 source summaries and roll adjustments also survive print/export without rules.
 Controls require live `guidance.authoredPlay.conditions`; unavailable sources
 leave existing selections removable without inventing catalog defaults.
@@ -54,7 +53,7 @@ bonuses or save DCs. Other effects require table adjudication; see the
 [Engine contract](../../addon-dnd-engine/contract/README.md#authored-conditions).
 
 Conditions that active magic items give are `granted: true` rows in the
-projection, not authored state. Both layouts and print show their level and
+projection, not authored state. The sheet and print show their level and
 granting items without remove or level controls; an authored condition with the
 same ID keeps its own row.
 
@@ -234,8 +233,8 @@ through Engine play commands: casting, damage, `keep-concentration` and
 `end-concentration`. All are optional: existing sheets stay valid, and a
 version that adds optional fields installs with Heal and update.
 
-The Backpack window and Classic's backpack create, rename and remove containers
-and edit inventory entries with the same item controls. The existing item picker offers the same destination list
+The Backpack window creates, renames and removes containers
+and edits inventory entries. The existing item picker offers the same destination list
 for catalog and narrative additions; additions remain separate instances.
 Removing a group unassigns only its members without deleting inventory.
 Native labelled fields/actions use `ui.controls.v1`, semantic tokens and stable
@@ -460,7 +459,7 @@ adds no class-specific controls. Changing a branch uses the existing exact-choic
 and spell-grant withdrawal policy while preserving unrelated saved state.
 
 Class-level replacements use one shared panel in each owning class tab, in
-both layouts. The Engine supplies the allowance, selected values and eligible
+the sheet. The Engine supplies the allowance, selected values and eligible
 replacements; borrowed host comboboxes collect the command. The result retains
 keyboard focus on the spent-allowance message. Legal incomplete builds remain
 editable, and no allowance or class rule is inferred by the UI.
@@ -504,7 +503,7 @@ a class, feat or source record and never writes a character revision.
 Available explanations and saved references use the existing host rule-details
 control, including provider-free reading and keyboard focus return. Saving-throw
 markers use the same saved trained flag for their visible fill and accessible
-name. Both layouts share these behaviors.
+name.
 
 Native description lists associate training groups with their values; nested
 unordered lists expose individual entries. The
@@ -538,7 +537,7 @@ worker's specific explanation.
 
 An Engine blocker targeting pending HP keeps that numeric field available for
 correction under the existing edit/rules permissions. Its stable shared focus
-identity survives rejected and accepted saves in both layouts. Other play
+identity survives rejected and accepted saves. Other play
 commands remain disabled until the Engine reports a ready character.
 
 ## Browser graph replacement
@@ -605,7 +604,7 @@ state, and its choices are never rebound to another acquisition.
 
 ## Equipment and attunement
 
-Backpack moves, Classic's worn-slot picker and Compact's Worn and held list
+Backpack moves and the Worn and held list
 share one inventory transition; only the hand lines use the hand commands.
 Equipping armor or a shield replaces only an item currently equipped in that
 Engine-declared slot. Stored/carried spares, item identity, attunement, notes

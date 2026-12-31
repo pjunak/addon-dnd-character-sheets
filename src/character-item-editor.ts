@@ -1,6 +1,5 @@
-// Controls that edit one inventory entry. Classic's inline backpack rows and
-// the Backpack window's item editor share them, so both keep the same rules,
-// focus keys and labels.
+// Controls that edit one inventory entry, for lists and the Backpack window's
+// item editor.
 import type { Item } from "./character-model.js";
 import type { SheetView } from "./character-sheet.js";
 import { object, text } from "./character-client.js";

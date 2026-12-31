@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import { blank, parseCharacter, exportCharacter } from "#web/character-client";
 import type { Sheet } from "#web/character-model";
-import { array, partial, record, required, storage as storageFixture } from "./support/helpers.mts";
+import { array, partial, record, required } from "./support/helpers.mts";
 import "./support/translations.mts";
 
 void test("provider option labels translate only explicit UI keys", async () => {
@@ -124,23 +124,4 @@ void test("manifest declares worker-only authority", async () => {
     "preview",
     "save",
   ]);
-});
-
-void test("the layout preference is per viewer and character, defaulting to Compact", async () => {
-  const { preferredLayout } = await import("#web/character-sheet");
-  const entries = new Map([["dnd-character-layout:dm:hero", "classic"]]);
-  const storage = storageFixture((key) => entries.get(key) ?? null);
-  assert.equal(preferredLayout(storage, "dm", "hero"), "classic");
-  assert.equal(preferredLayout(storage, "dm", "other"), "compact");
-  assert.equal(preferredLayout(storage, "player", "hero"), "compact");
-  assert.equal(
-    preferredLayout(
-      storageFixture(() => {
-        throw new Error("Storage unavailable");
-      }),
-      "dm",
-      "hero",
-    ),
-    "compact",
-  );
 });

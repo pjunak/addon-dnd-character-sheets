@@ -1,12 +1,9 @@
 /* Compact layout from the approved sheet mockup. Native controls and semantic
    host tokens keep keyboard behavior and skins shared with the application. */
-.addon-dnd-character[data-layout="compact"] {
-  max-width: 85rem;
-}
 /* On desktop the frame fills the viewport below the host's header and each tab
    scrolls inside it, so switching tabs never changes the page height and the
    rail, with Builder and Tools at its foot, stays in view. */
-.addon-dnd-character .dse-layout-compact {
+.addon-dnd-character .dnd-sheet-shell {
   --dsc-gap: var(--space-3);
   /* Mockup shades derived from host tokens, so skins carry over. */
   --dsc-field: color-mix(in srgb, var(--bg-raised) 92%, var(--text-parchment));
@@ -18,13 +15,13 @@
   gap: var(--space-3);
   height: max(30rem, calc(100dvh - var(--dsc-frame-top, 0px) - 1.5rem));
 }
-.addon-dnd-character .dse-layout-compact .dnd-sheet-tabs {
+.addon-dnd-character .dnd-sheet-shell .dnd-sheet-tabs {
   position: static;
   height: auto;
   min-height: 0;
   padding-right: var(--space-2);
 }
-.addon-dnd-character .dse-layout-compact .dnd-sheet-tabs .codex-tab {
+.addon-dnd-character .dnd-sheet-shell .dnd-sheet-tabs .codex-tab {
   font-size: var(--text-sm);
   display: flex;
   align-items: center;
@@ -34,20 +31,20 @@
   border-radius: var(--radius);
   color: var(--text-light);
 }
-.addon-dnd-character .dse-layout-compact .dnd-sheet-tabs .codex-tab:hover {
+.addon-dnd-character .dnd-sheet-shell .dnd-sheet-tabs .codex-tab:hover {
   background: var(--bg-surface);
   color: var(--text-parchment);
 }
-.addon-dnd-character .dse-layout-compact .dnd-sheet-tabs .codex-tab.is-active {
+.addon-dnd-character .dnd-sheet-shell .dnd-sheet-tabs .codex-tab.is-active {
   background: var(--dsc-gold-soft);
   color: var(--accent-gold);
   box-shadow: inset 2px 0 0 var(--accent-gold);
 }
-.dse-layout-compact .dnd-sheet-tabs .dsc-tab-icon {
+.dnd-sheet-shell .dnd-sheet-tabs .dsc-tab-icon {
   font-size: var(--text-md);
   flex: none;
 }
-.addon-dnd-character .dse-layout-compact .dnd-sheet-workspace {
+.addon-dnd-character .dnd-sheet-shell .dnd-sheet-workspace {
   display: flex;
   flex-direction: column;
   position: relative;
@@ -57,20 +54,20 @@
   scrollbar-gutter: stable;
 }
 /* The panel fills the frame, so full-height columns such as Backpack reach its foot. */
-.addon-dnd-character .dse-layout-compact .dnd-sheet-panel {
+.addon-dnd-character .dnd-sheet-shell .dnd-sheet-panel {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
 }
-.addon-dnd-character .dse-layout-compact .dnd-sheet-panel > .dsc-equipment {
+.addon-dnd-character .dnd-sheet-shell .dnd-sheet-panel > .dsc-equipment {
   flex: 1 0 auto;
 }
-.addon-dnd-character .dse-layout-compact .dse-cards {
+.addon-dnd-character .dnd-sheet-shell .dse-cards {
   display: flex;
   min-width: 0;
   gap: var(--space-2);
 }
-.addon-dnd-character .dse-layout-compact .dse-ability-title {
+.addon-dnd-character .dnd-sheet-shell .dse-ability-title {
   border: 0;
   font-size: var(--text-xs);
   font-weight: 400;
@@ -85,34 +82,34 @@
   color: var(--text-light);
 }
 .addon-dnd-character
-  .dse-layout-compact
+  .dnd-sheet-shell
   .dse-ability-title:has(.dse-shield[data-proficient="true"])
   > codex-addon-rule-details {
   color: var(--accent-gold);
   font-weight: 600;
 }
-.addon-dnd-character .dse-layout-compact .dse-ability-body {
+.addon-dnd-character .dnd-sheet-shell .dse-ability-body {
   gap: var(--space-2);
 }
-.addon-dnd-character .dse-layout-compact .dse-ability-details {
+.addon-dnd-character .dnd-sheet-shell .dse-ability-details {
   display: block;
   width: auto;
 }
-.addon-dnd-character .dse-layout-compact .dse-skill {
+.addon-dnd-character .dnd-sheet-shell .dse-skill {
   padding: 0;
   line-height: 1.5;
   gap: var(--space-1);
 }
-.addon-dnd-character .dse-layout-compact .dse-score {
+.addon-dnd-character .dnd-sheet-shell .dse-score {
   padding: var(--space-1) 0;
   border: 1px solid var(--border-subtle);
   background: var(--bg-raised);
 }
-.addon-dnd-character .dse-layout-compact .dse-score > strong {
+.addon-dnd-character .dnd-sheet-shell .dse-score > strong {
   font-size: var(--text-xl);
   font-weight: 600;
 }
-.addon-dnd-character .dse-layout-compact .dse-score .dse-number {
+.addon-dnd-character .dnd-sheet-shell .dse-score .dse-number {
   width: 70%;
   margin-top: 2px;
   padding-top: 1px;
@@ -122,17 +119,17 @@
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
-.addon-dnd-character .dse-layout-compact .dse-dock {
+.addon-dnd-character .dnd-sheet-shell .dse-dock {
   white-space: normal;
   font-size: var(--text-xs);
 }
 /* Heading chips sit beside the save, stay whole and wrap below the name when narrow. */
-.addon-dnd-character .dse-layout-compact .dse-dock-slot {
+.addon-dnd-character .dnd-sheet-shell .dse-dock-slot {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-1);
 }
-.addon-dnd-character .dse-layout-compact .dse-dock-slot > .dse-dock {
+.addon-dnd-character .dnd-sheet-shell .dse-dock-slot > .dse-dock {
   white-space: nowrap;
 }
 /* "DC 13 · Attack +5" stays on one line wherever it appears. */
@@ -517,7 +514,7 @@
   align-items: start;
   gap: var(--dsc-gap);
 }
-.addon-dnd-character .dse-layout-compact :is(.character-panel, .dse-section) {
+.addon-dnd-character .dnd-sheet-shell :is(.character-panel, .dse-section) {
   margin: 0;
   padding: var(--space-3);
   min-width: 0;
@@ -526,7 +523,7 @@
   background: var(--bg-surface);
 }
 /* Panel headings in small capitals. */
-.addon-dnd-character .dse-layout-compact :is(.character-panel, .dse-section) h3 {
+.addon-dnd-character .dnd-sheet-shell :is(.character-panel, .dse-section) h3 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -540,7 +537,7 @@
 }
 /* Editable values are fields with a gold underline; computed values are text.
    :where keeps it below the sheet's own inline fields (hit points, coins). */
-.dse-layout-compact
+.dnd-sheet-shell
   :where(
     input.ui-control:not([type="checkbox"], [type="radio"]),
     select.ui-control:not(.dsc-add-condition)
@@ -553,10 +550,10 @@
 .dsc-opens {
   margin-left: 0.35em;
 }
-.addon-dnd-character .dse-layout-compact .dse-skill[data-trained="false"] {
+.addon-dnd-character .dnd-sheet-shell .dse-skill[data-trained="false"] {
   color: var(--dsc-faint);
 }
-.addon-dnd-character .dse-layout-compact .dse-skill > .dse-dot {
+.addon-dnd-character .dnd-sheet-shell .dse-skill > .dse-dot {
   flex: none;
   width: 7px;
   height: 7px;
@@ -564,15 +561,15 @@
   border-radius: 50%;
   font-size: 0;
 }
-.addon-dnd-character .dse-layout-compact .dse-skill > .dse-dot:not([data-training="none"]) {
+.addon-dnd-character .dnd-sheet-shell .dse-skill > .dse-dot:not([data-training="none"]) {
   border-color: var(--accent-gold);
   background: var(--accent-gold);
 }
-.addon-dnd-character .dse-layout-compact .dse-skill > .dse-dot[data-training="expertise"] {
+.addon-dnd-character .dnd-sheet-shell .dse-skill > .dse-dot[data-training="expertise"] {
   border-radius: 1px;
   transform: rotate(45deg);
 }
-.addon-dnd-character .dse-layout-compact .dse-skill[data-trained="true"] {
+.addon-dnd-character .dnd-sheet-shell .dse-skill[data-trained="true"] {
   font-weight: 600;
 }
 .dsc-combat-abilities {
@@ -628,42 +625,42 @@
 }
 
 /* Hands on one line: Main hand, Off hand, then the two-handed grip as a checkbox. */
-.addon-dnd-character .dse-layout-compact .dse-hands {
+.addon-dnd-character .dnd-sheet-shell .dse-hands {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
 }
-.addon-dnd-character .dse-layout-compact .dse-hands > .character-field {
+.addon-dnd-character .dnd-sheet-shell .dse-hands > .character-field {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
   order: 1;
 }
-.addon-dnd-character .dse-layout-compact .dse-hands > .character-field:last-child {
+.addon-dnd-character .dnd-sheet-shell .dse-hands > .character-field:last-child {
   order: 2;
 }
-.addon-dnd-character .dse-layout-compact .dse-hands > .character-field > label {
+.addon-dnd-character .dnd-sheet-shell .dse-hands > .character-field > label {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text-parchment);
 }
-.addon-dnd-character .dse-layout-compact .dse-hands select {
+.addon-dnd-character .dnd-sheet-shell .dse-hands select {
   width: auto;
   min-width: 7.5rem;
 }
-.addon-dnd-character .dse-layout-compact .dse-hands > .character-field > :is(p, small) {
+.addon-dnd-character .dnd-sheet-shell .dse-hands > .character-field > :is(p, small) {
   margin: 0;
   font-size: var(--text-xs);
   color: var(--text-muted);
 }
-.addon-dnd-character .dse-layout-compact .dse-grip {
+.addon-dnd-character .dnd-sheet-shell .dse-grip {
   order: 3;
 }
 
 /* Quick use: name and place, quantity, Use one and the pin star. */
-.addon-dnd-character .dse-layout-compact .dse-quick-use-item {
+.addon-dnd-character .dnd-sheet-shell .dse-quick-use-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
@@ -671,12 +668,12 @@
   padding: var(--space-1) 0;
   border-top: 1px solid var(--border-subtle);
 }
-.addon-dnd-character .dse-layout-compact .dse-quick-use-name {
+.addon-dnd-character .dnd-sheet-shell .dse-quick-use-name {
   display: grid;
   min-width: 0;
   font-size: var(--text-sm);
 }
-.addon-dnd-character .dse-layout-compact .dse-quick-use-name > small {
+.addon-dnd-character .dnd-sheet-shell .dse-quick-use-name > small {
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
@@ -685,13 +682,13 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
-.addon-dnd-character .dse-layout-compact .dse-quick-use-item > .dnd-workflow-controls {
+.addon-dnd-character .dnd-sheet-shell .dse-quick-use-item > .dnd-workflow-controls {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   margin: 0;
 }
-.addon-dnd-character .dse-layout-compact .dse-quick-use-item > :is(p, .dse-quick-use-notes) {
+.addon-dnd-character .dnd-sheet-shell .dse-quick-use-item > :is(p, .dse-quick-use-notes) {
   grid-column: 1 / -1;
   margin: 0;
   font-size: var(--text-xs);
@@ -895,7 +892,7 @@
 }
 /* One line per spell under its level: prepared diamond, name, facts, slot and Cast.
    Granted spells have a dotted diamond and their source under the name. */
-.addon-dnd-character .dse-layout-compact .dnd-spell-row {
+.addon-dnd-character .dnd-sheet-shell .dnd-spell-row {
   grid-template-columns: 1rem minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
   grid-template-areas:
     "mark name facts slot action"
@@ -904,7 +901,7 @@
   padding: var(--space-1) 0.1rem;
   border-bottom: 1px solid var(--border-subtle);
 }
-.addon-dnd-character .dse-layout-compact .dnd-spell-row::before {
+.addon-dnd-character .dnd-sheet-shell .dnd-spell-row::before {
   content: "";
   grid-area: mark;
   justify-self: center;
@@ -915,7 +912,7 @@
   background: var(--accent-gold);
   transform: rotate(45deg);
 }
-.addon-dnd-character .dse-layout-compact .dnd-spell-row[data-spell-grant]::before {
+.addon-dnd-character .dnd-sheet-shell .dnd-spell-row[data-spell-grant]::before {
   border-style: dotted;
   border-color: var(--accent-gold-dim);
   background: var(--accent-gold-dim);
@@ -1124,7 +1121,7 @@
   border-color: color-mix(in srgb, var(--color-mystery) 45%, transparent);
   color: var(--color-mystery);
 }
-.addon-dnd-character .dse-layout-compact .dsc-pack {
+.addon-dnd-character .dnd-sheet-shell .dsc-pack {
   align-self: stretch;
 }
 .dsc-actions {
@@ -1711,7 +1708,7 @@
   .dsc-equipment {
     grid-template-columns: minmax(0, 1fr);
   }
-  .addon-dnd-character .dse-layout-compact .dse-cards {
+  .addon-dnd-character .dnd-sheet-shell .dse-cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1727,7 +1724,7 @@
   .dsc-feats {
     grid-template-columns: minmax(0, 1fr);
   }
-  .addon-dnd-character .dse-layout-compact .dnd-spell-row {
+  .addon-dnd-character .dnd-sheet-shell .dnd-spell-row {
     grid-template-columns: 1rem minmax(0, 1fr) auto;
     grid-template-areas:
       "mark name name"
@@ -1761,11 +1758,11 @@
 }
 /* Narrow screens keep normal page flow. */
 @container character-sheet (max-width:48rem) {
-  .addon-dnd-character .dse-layout-compact {
+  .addon-dnd-character .dnd-sheet-shell {
     grid-template-rows: none;
     height: auto;
   }
-  .addon-dnd-character .dse-layout-compact .dnd-sheet-workspace {
+  .addon-dnd-character .dnd-sheet-shell .dnd-sheet-workspace {
     overflow-y: visible;
   }
 }
@@ -1783,7 +1780,7 @@
   .dsc-combat-abilities {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .addon-dnd-character .dse-layout-compact .dse-cards {
+  .addon-dnd-character .dnd-sheet-shell .dse-cards {
     display: flex;
   }
   .dsc-uses {
@@ -1808,10 +1805,10 @@
   }
 }
 @container character-sheet (max-width:24rem) {
-  .addon-dnd-character .dse-layout-compact {
+  .addon-dnd-character .dnd-sheet-shell {
     grid-template-columns: minmax(0, 1fr);
   }
-  .addon-dnd-character .dse-layout-compact .dnd-sheet-tabs {
+  .addon-dnd-character .dnd-sheet-shell .dnd-sheet-tabs {
     position: static;
     height: auto;
     flex-direction: row;
@@ -1821,13 +1818,13 @@
     gap: var(--space-1);
     padding: 0 0 var(--space-2);
   }
-  .addon-dnd-character .dse-layout-compact .dnd-sheet-tabs .codex-tab {
+  .addon-dnd-character .dnd-sheet-shell .dnd-sheet-tabs .codex-tab {
     flex: 1 0 auto;
     width: auto;
     max-width: 100%;
     overflow-wrap: normal;
   }
-  .addon-dnd-character .dse-layout-compact .dnd-sheet-tabs #dnd-tab-builder {
+  .addon-dnd-character .dnd-sheet-shell .dnd-sheet-tabs #dnd-tab-builder {
     margin: 0;
   }
 }
@@ -1848,7 +1845,7 @@
     ) {
     min-height: var(--ui-target);
   }
-  .addon-dnd-character .dse-layout-compact .dsc-pip {
+  .addon-dnd-character .dnd-sheet-shell .dsc-pip {
     width: 1.6rem;
     height: 1.6rem;
     min-height: 0;

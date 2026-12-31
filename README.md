@@ -1,11 +1,9 @@
 # D&D Character Sheets
 
-Compact follows the final character-sheet mockup: **Sheet**, **Combat**,
+The sheet follows the final character-sheet mockup: **Sheet**, **Combat**,
 **Equipment**, **Spells**, **Builder** and **Tools** sit in a left rail, with
 Builder immediately above Tools at the bottom. Its frame fits up to 1,360 px
-inside the host article. Classic retains its existing five-tab arrangement.
-Both layouts share one engine-calculated
-character. Authorized editors can change inventory, equipment, currency, HP,
+inside the host article. Authorized editors can change inventory, equipment, currency, HP,
 resources and spells directly in their tabs. Sheet and Combat share an
 **Inspiration** checkbox that saves the authored allocation automatically,
 including for legal unfinished builds. Saved print/export keeps the value;
@@ -24,7 +22,7 @@ clears only its membership. A container can be linked to the item it is (a
 Backpack, a Bag of Holding); the Engine then gives its capacity and whether its
 contents count. Saved reading, print and export retain organization without a
 provider.
-**Weight**: Compact's Equipment bar and Classic's stat tiles show carried
+**Weight**: the Equipment bar shows carried
 weight against capacity (Strength × 15 in the 2024 rules, times the size's
 multiplier, a size larger with a feature such as Powerful Build) with the
 Engine's breakdown on hover, and each Backpack group shows its weight, a
@@ -52,7 +50,7 @@ required `ui.controls.v1` [shared UI contract](../ttrpg-codex/docs/reference/UI_
 The host supplies interaction and theme tokens; this package retains build/play
 semantics and automatic saving.
 
-Each Compact tab opens with a context bar holding only what that tab needs,
+Each tab opens with a context bar holding only what that tab needs,
 led by the character's name in at most two lines that shrink as it grows.
 Sheet and Combat share HP, temporary HP, AC, Speed, Proficiency and Inspiration;
 Combat adds Initiative. The HP field takes a value or `-7` (damage), `+5`
@@ -61,7 +59,7 @@ rules. A status row lists concentration, conditions with their levels and
 remove buttons, the separate D20 adjustment and Short/Long rest. Equipment shows AC, Speed,
 attunement and carried weight; Spells names each caster's class and ability with when it may change
 its prepared spells, then casting numbers, spell-slot pips and the prepared
-count beside **Change**. Compact puts abilities and skills on the right,
+count beside **Change**. The sheet puts abilities and skills on the right,
 starting at the top; untrained skills are dimmed. **Limited uses** shows remaining uses as pips (round
 for spell slots and hit dice, diamonds for feature uses, a bar with steps for
 large pools) and each resource's short/long rest recharge, after the class
@@ -114,8 +112,7 @@ list sorts by container, name, quantity or weight, with ★ pins and − + stepp
 in each row. Selecting a container chip lets you rename it, link it to its item
 or remove it, and **+ Container** adds one. The editor holds the item's name,
 quantity, weight, acquisition, notes, location, attunement, body place and
-container, and for a magic weapon or armor its base and bonus picks, with Quick use, Stow & unattune and Delete; Classic's inline rows
-use the same controls. Add Item opens the catalog picker and returns to the
+container, and for a magic weapon or armor its base and bonus picks, with Quick use, Stow & unattune and Delete. Add Item opens the catalog picker and returns to the
 window with the new entry selected; it defaults to a new instance and offers
 explicit addition to a carried stack. Existing item names, notes, grants and equipped copies survive.
 The shared Add Item picker groups armor by its declared armor type, magic items
@@ -132,11 +129,11 @@ so switching tabs never changes the page height. "Saving…" and "Saved" float
 above the sheet's top-right corner and take no room; notices and errors take a
 line above the tab. Only the selected editable view is mounted. Small screens
 use normal document flow.
-Compact navigation wraps whole labels into rows as space or text size changes.
+Navigation wraps whole labels into rows as space or text size changes.
 It uses the host's tab controls: Up/Down for the desktop rail, Left/Right for
 the narrow-screen rows, with the same selected tab and keyboard focus.
 
-**Conditions** use the Compact status row or the Classic Combat panel. Select a
+**Conditions** use the status row. Select a
 condition, adjust its source-defined level or remove it; changes save
 automatically. Speed includes supported condition restrictions. A separate D20
 roll adjustment is shown explicitly and is not folded into the displayed
@@ -175,18 +172,18 @@ an unfinished character is saved as it is built, while rules-dependent play
 requires outstanding choices to be completed. There are no device drafts,
 manual save buttons, revision history, undo or restore commands.
 
-Compact Builder separates **Character**, one tab per selected class, spell
+The Builder separates **Character**, one tab per selected class, spell
 choices and **DM given**. Add/remove levels in the owning class; their global
-order and acquisition IDs remain unchanged. Compact repair links select the
-owning class instead of a standalone Levels tab. Classic retains Levels.
+order and acquisition IDs remain unchanged. Repair links select the
+owning class.
 Progress starts expanded in a left sidebar; narrow layouts stack
 it above the form.
 Use **+** to add an eligible class and the class tab to add or remove levels.
 Point buy and granted ability increases show live used/remaining budgets with
 bounded steppers. Searchable dropdowns display descriptions while browsing and
 accept only offered options. The engine supplies class and feat eligibility;
-duplicate granted selections are excluded. Spell selectors in Builder,
-**Change prepared spells** (Compact) and **Manage spells** (Classic) share the same controls. Selecting or preparing spells preserves
+duplicate granted selections are excluded. Spell selectors in the Builder and
+**Change prepared spells** share the same controls. Selecting or preparing spells preserves
 keyboard focus, expanded groups and search/level filters through automatic saves
 and tab changes. These view preferences belong to the open character, not its
 saved rules state.
@@ -210,10 +207,10 @@ revocations and amendments stay available until then, so the character can be
 repaired first. Conflicts and uncertain requests retain their recovery guards.
 Without compatible rules, saved values, export and printing remain usable.
 
-The sheet is limited to 1,120 px. The host shows no visible character heading;
-the sheet shows the name in each tab's top row. Compact uses tighter ability
-cards, with the spell save DC and attack (`DC 13 · +5`, spelled out on hover)
-beside the casting ability's name, and places currency directly below
+The host shows no visible character heading;
+the sheet shows the name in each tab's top row. Ability
+cards show the spell save DC and attack (`DC 13 · +5`, spelled out on hover)
+beside the casting ability's name, and Equipment places currency directly below
 inventory. When enlarged text leaves too little
 room beside navigation, the rail stacks above the sheet and keeps its vertical
 keyboard behavior. Ability cards stack their score and skill list when the
