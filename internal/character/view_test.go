@@ -295,6 +295,29 @@ func TestASpellListsEveryWayToCastItOnce(t *testing.T) {
 	}
 }
 
+func TestAnItemsSpellNamesItsChargesLevelAndSaveDC(t *testing.T) {
+	result := wardenResult()
+	three, five := 3, 5.0
+	wand := model.Source{Type: model.SourceItem, ID: "wand-1", Name: "Wand of Flames"}
+	result.Sheet.Resources = append(result.Sheet.Resources, model.Resource{Key: "item:wand-1:charges", Name: "Charges", Max: 7, Kind: model.ResourcePool, Source: wand, Spent: 5, Remaining: 2})
+	grant := func(key string, cost int, castAt *float64) model.SpellGrantOptions {
+		return model.SpellGrantOptions{Key: key, Slots: []string{"item:wand-1:charges"}, SpellGrant: model.SpellGrant{
+			Ref: "flames", Name: "Flames", Level: &three, Source: wand, CastResource: "item:wand-1:charges", CastResourceCost: cost, CastAtLevel: castAt, SaveDC: 15}}
+	}
+	result.SpellOptions.Granted = []model.SpellGrantOptions{grant("item:wand-1:flames@5", 3, &five), grant("item:wand-1:flames", 0, nil)}
+	flames := entry(t, viewOf(result.Sheet, result.Inputs, result.Evidence, &result), "spell:flames")
+	charges := "item:wand-1:charges"
+	command := func(key string, cost, level int, available bool) ViewCommand {
+		return ViewCommand{Operation: Operation(model.PlayCastGrantedSpell), Key: key, Slot: &charges, Way: ViewWayFree, Spends: "use:" + charges,
+			Cost: cost, Item: "Wand of Flames", CastLevel: level, SaveDC: 15, Available: available}
+	}
+	// The lowest level comes first; two charges do not pay for three.
+	wanted := []ViewCommand{command("item:wand-1:flames", 1, 0, true), command("item:wand-1:flames@5", 3, 5, false)}
+	if !reflect.DeepEqual(flames.Commands, wanted) {
+		t.Fatalf("flames: %s", raw(flames))
+	}
+}
+
 func TestItemsSayWhereTheyAreAndWhatTheyAccept(t *testing.T) {
 	view := wardenView()
 	glaive := entry(t, view, "item:glaive-1")

@@ -66,7 +66,7 @@ void test("current transfer accepts only the explicit current envelope and prese
   inputs.play.containers = [{ id: "pack", name: "Bag" }];
   required(inputs.play.inventory[0]).containerId = "pack";
   const state = {
-    schemaVersion: "6.2.0",
+    schemaVersion: "6.3.0",
     inputs,
     rules: {
       engineId: "rules",
@@ -78,12 +78,15 @@ void test("current transfer accepts only the explicit current envelope and prese
     operationId: "first",
   };
   assert.deepEqual(parseCharacter(exportCharacter(state)), inputs);
+  // The previous format's inputs are read as they are.
+  const previous = { format: "dnd-character.v5", schemaVersion: "6.2.0", inputs };
+  assert.deepEqual(parseCharacter(JSON.stringify(previous)), inputs);
   for (const value of [
     inputs,
     { v: 3 },
     { format: "dnd-character.v4", schemaVersion: "6.1.0", inputs },
     { format: "dnd-character.v5", schemaVersion: "6.1.0", inputs },
-    { format: "dnd-character.v5", schemaVersion: "6.2.0", inputs, admin: true },
+    { format: "dnd-character.v5", schemaVersion: "6.3.0", inputs, admin: true },
   ])
     assert.throws(() => parseCharacter(JSON.stringify(value)));
   assert.throws(() => parseCharacter(" ".repeat(190001)));
@@ -97,7 +100,7 @@ void test("manifest declares worker-only authority", async () => {
   const extension = record(required(array(manifestObject["recordExtensions"])[0]));
   assert.equal(extension["id"], "dnd-sheets");
   assert.equal(extension["workerOnly"], true);
-  assert.equal(extension["schemaVersion"], "6.2.0");
+  assert.equal(extension["schemaVersion"], "6.3.0");
   const services = record(manifestObject["services"]);
   const consumes = array(services["consumes"]).map(record);
   assert.equal(

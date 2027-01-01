@@ -3,7 +3,7 @@
   "packageFormat": 1,
   "id": "dnd-sheets",
   "name": "D&D Character Sheets",
-  "version": "7.3.0",
+  "version": "7.4.0",
   "description": "Reversible character builds, tracked DM grants and explained rules.",
   "license": "MIT",
   "compatibility": {
@@ -67,7 +67,7 @@
       "target": "characters",
       "visibility": "public",
       "schema": "contracts/sheet-state.schema.json",
-      "schemaVersion": "6.2.0",
+      "schemaVersion": "6.3.0",
       "workerOnly": true
     }
   ],
@@ -84,7 +84,7 @@
     "provides": [
       {
         "contract": "dnd5e.character",
-        "version": "4.5.0",
+        "version": "4.6.0",
         "transport": "worker",
         "schema": "contracts/character.service.json"
       }

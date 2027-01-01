@@ -145,7 +145,7 @@ export function weightText(pounds: unknown, locale: string): string {
 /**
  * Whether new copies of a catalog item may join an existing inventory entry:
  * the same item, carried loose in the same place, not attuned and with no
- * base or bonus picked, so the entry's notes, grants, picks and identity apply
+ * kind, base or bonus picked, so the entry's notes, grants, picks and identity apply
  * to every copy.
  */
 export function canStackOnto(
@@ -156,6 +156,7 @@ export function canStackOnto(
   return (
     prior.location === "carried" &&
     !prior.attuned &&
+    prior.variantId === undefined &&
     prior.baseItemId === undefined &&
     prior.bonus === undefined &&
     (prior.containerId ?? "") === (containerId ?? "") &&

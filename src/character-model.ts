@@ -346,6 +346,7 @@ export interface Effect {
   key?: string;
   mode: EffectMode;
   value: number;
+  limit?: number;
 }
 
 export interface EffectCause {
@@ -366,7 +367,7 @@ export interface EffectChange {
 
 export type EffectMode = "add" | "maximum" | "minimum" | "set";
 
-export type EffectTarget = "abilityCap" | "abilityScore" | "armorClass" | "attunementLimit" | "initiative" | "maxHp" | "proficiency" | "resourceMax" | "savingThrow" | "sense" | "speed" | "spellAttack" | "spellSaveDC";
+export type EffectTarget = "abilityCap" | "abilityScore" | "armorClass" | "attunementLimit" | "initiative" | "maxHp" | "proficiency" | "proficiencyBonus" | "resourceMax" | "savingThrow" | "sense" | "speed" | "spellAttack" | "spellSaveDC";
 
 export type EffectTone = "bonus" | "mixed" | "penalty";
 
@@ -384,6 +385,7 @@ export interface EquipmentGuidance {
   attuneReason?: string;
   baseItems?: Array<Option>;
   bonuses?: Array<number>;
+  variants?: Array<Option>;
 }
 
 export interface Evidence {
@@ -587,6 +589,7 @@ export interface Item {
   weightLb?: number;
   baseItemId?: string;
   bonus?: number;
+  variantId?: string;
 }
 
 export type ItemReason = "" | "build" | "empty" | "missing" | "stored";
@@ -817,10 +820,10 @@ export interface Range {
 
 export interface Recharge {
   on: RechargeOn;
-  amount: "full" | "halfLevel" | number | { abilityMod: string };
+  amount: "full" | "halfLevel" | number | { abilityMod: string } | { roll: string };
 }
 
-export type RechargeOn = "long" | "short" | "shortOrLong";
+export type RechargeOn = "dawn" | "long" | "short" | "shortOrLong";
 
 export interface RecordIdentity {
   id: string;
@@ -1208,6 +1211,7 @@ export interface SpellGrant {
   ritualOnly?: boolean;
   castResource?: string;
   castResourceCost?: number;
+  saveDC?: number;
 }
 
 export interface SpellGrantOptions {
@@ -1225,6 +1229,7 @@ export interface SpellGrantOptions {
   ritualOnly?: boolean;
   castResource?: string;
   castResourceCost?: number;
+  saveDC?: number;
   key: string;
   slots: Array<string>;
 }
@@ -1389,6 +1394,10 @@ export interface ViewCommand {
   needs?: Array<string>;
   way?: ViewWay;
   spends?: string;
+  cost?: number;
+  item?: string;
+  castLevel?: number;
+  saveDC?: number;
   available: boolean;
   reason?: string;
 }

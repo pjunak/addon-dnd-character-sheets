@@ -35,6 +35,7 @@ void test("a magic weapon names its picked base and bonus from the Engine's opti
     },
   };
   assert.deepEqual(gearOptions(view(equipment), item()), {
+    variants: [],
     bases: [
       { id: "dagger", label: "Dagger" },
       { id: "longsword", label: "Longsword" },
@@ -60,6 +61,28 @@ void test("a magic weapon names its picked base and bonus from the Engine's opti
   );
 });
 
+void test("an item that comes in several kinds names the picked one", () => {
+  const equipment = {
+    pick: { variants: [{ id: "hill", label: "Hill Giant" }, { id: "storm" }], slot: "worn" },
+  };
+  assert.deepEqual(gearOptions(view(equipment), item()).variants, [
+    { id: "hill", label: "Hill Giant" },
+    { id: "storm", label: "storm" },
+  ]);
+  assert.equal(gearLabel(view(equipment), item()), "");
+  assert.equal(gearLabel(view(equipment), item({ variantId: "hill" })), "Hill Giant");
+  const scales = {
+    pick: {
+      variants: [{ id: "red", label: "Red Dragon" }],
+      baseItems: [{ id: "scale-mail", label: "Scale Mail" }],
+      bonuses: [1],
+    },
+  };
+  assert.equal(gearLabel(view(scales), item({ variantId: "red" })), "Red Dragon, Scale Mail, +1");
+  // Without rules the pick is still readable.
+  assert.equal(gearLabel(view({}), item({ variantId: "hill" })), "Hill");
+});
+
 void test("without rules a picked base is named from saved evidence", () => {
   const projection = partial<Projection>({
     evidence: [{ reference: { kind: "weapon", id: "longsword" }, name: "Longsword" }],
@@ -79,4 +102,8 @@ void test("new copies never stack onto magic gear with picks", () => {
     false,
   );
   assert.equal(canStackOnto(item({ location: "carried", bonus: 1 }), reference, undefined), false);
+  assert.equal(
+    canStackOnto(item({ location: "carried", variantId: "hill" }), reference, undefined),
+    false,
+  );
 });

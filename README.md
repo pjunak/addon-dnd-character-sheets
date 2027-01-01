@@ -194,8 +194,8 @@ remain usable without a rules provider; missing data stays distinct from an
 empty group. Saving-throw shields show and name their saved training state.
 
 **Tools** owns export, reviewed replacement import, printing, layout and rules
-status. Transfers use `dnd-character.v5` / schema 6.2.0 and contain the current
-character only; no other format imports. Changed
+status. Transfers use `dnd-character.v5` / schema 6.3.0 and contain the current
+character only; the previous schema, 6.2.0, still imports. Changed
 installed rules that leave the character as the player made it are adopted by
 themselves, and Tools lists the calculated values they changed
 ([when](docs/RULES_EDGE_CASES.md#rules-and-transfer)). Any other change
@@ -227,7 +227,7 @@ retaining character snapshots. A package that adds optional fields changes the
 stored schema hash and goes through the host's
 [guided saved-data review](docs/RULES_EDGE_CASES.md#schema-updates); existing
 characters keep their exact inputs and saved projection. The worker
-reads no older format; an incompatible change converts the saved sheets once
+reads the current format and, for one release, the previous one; an incompatible change converts the saved sheets once
 ([how](docs/RULES_EDGE_CASES.md#changing-the-stored-format)).
 
 Autosave serializes requests and saves play and the build apart: play as

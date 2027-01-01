@@ -12,8 +12,13 @@ import (
 )
 
 const Contract = "dnd5e.character"
-const Version = "4.5.0"
-const SchemaVersion = "6.2.0"
+const Version = "4.6.0"
+const SchemaVersion = "6.3.0"
+
+// previousSchemaVersion is the format this release still reads: 6.3.0 only
+// added optional fields, such as an item's kind. Remove it in the next release
+// (docs/RULES_EDGE_CASES.md#changing-the-stored-format).
+const previousSchemaVersion = "6.2.0"
 
 var reference = workerrpc.AddonDataReference{Kind: workerrpc.AddonDataRecordExtension, DataID: "dnd-sheets"}
 

@@ -1,7 +1,7 @@
 # Character saves and failure semantics
 
 The coordinator owns the current `dnd-sheets` extension for each core character
-lifetime. The stored schema is 6.2.0; its optional authored play fields are
+lifetime. The stored schema is 6.3.0; its optional authored play fields are
 described below. The core profile, portrait and relationships are host-owned.
 
 ## Schema updates
@@ -18,7 +18,8 @@ alternative that clears current sheet saves.
 
 ### Changing the stored format
 
-The worker reads only the current format. A saved sheet in any other format
+The worker reads the current format and the previous one, 6.2.0, which only
+lacks optional fields; the next release drops it. A saved sheet in any other format
 fails to load and is never partially normalized. When a change would leave
 saved sheets behind, convert them once instead of keeping the old format:
 
@@ -63,7 +64,7 @@ The worker always asks the Engine (`dnd5e.rules-engine` 6.2.0 or newer) for
 `temporaryEffects`. The marks travel in the response's `evaluation.sheet`,
 to the sheet and to other `dnd5e.character` clients, and are never saved:
 `projectionOf` drops them and `StoredSchema` leaves them out, so the stored
-format stays 6.2.0 and does not depend on them. Without
+format does not depend on them. Without
 compatible rules there is no evaluation and so no marks, and print uses the
 saved projection. A magic weapon's `extraDamage` travels and is dropped the same
 way. Import review compares the preview and the fresh evaluation
@@ -308,7 +309,7 @@ state do not gain default fields.
 
 ## Automatic saving
 
-`dnd5e.character` 4.5.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
+`dnd5e.character` 4.6.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
 using `character.v3` / `character-response.v3`. There is no history, revision
 lookup, comparison or restoration. Transfers contain the current character
 only; there is no browser draft or frozen-import store.

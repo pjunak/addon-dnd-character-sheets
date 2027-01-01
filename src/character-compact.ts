@@ -522,31 +522,39 @@ function compactVitals(
   return root;
 }
 
+/** What a recharge step gives back, as shown after the rest: "", " ½", " +1d6+1". */
+function rechargeAmount(amount: unknown): string {
+  if (amount === undefined || amount === "full") return "";
+  if (amount === "halfLevel") return " ½";
+  const given =
+    typeof amount === "number"
+      ? String(amount)
+      : text(object(amount)["abilityMod"] ?? object(amount)["roll"]);
+  return given && " +" + given;
+}
+
 function rechargeTag(resource: Record<string, unknown>, locale: string): HTMLElement | undefined {
   const t = translator(locale),
-    short: string[] = [],
-    long: string[] = [];
-  for (const row of rows(resource["recharge"])) {
-    const amount = row["amount"],
-      value =
-        amount === undefined || amount === "full"
-          ? ""
-          : amount === "halfLevel"
-            ? " ½"
-            : typeof amount === "number"
-              ? " +" + amount
-              : object(amount)["abilityMod"]
-                ? " +" + text(object(amount)["abilityMod"])
-                : "";
-    (text(row["on"]) === "long" ? long : short).push(value);
-  }
-  if (!short.length && !long.length) return undefined;
-  const parts = [...short.map((value) => t("SR") + value), ...long.map((value) => t("LR") + value)];
-  const tag = styled("span", "dsc-recharge", parts.join(" · "));
-  tag.title = [
-    ...short.map((value) => t("Short rest") + (value ? ":" + value : "")),
-    ...long.map((value) => t("Long rest") + (value ? ":" + value : "")),
-  ].join(" · ");
+    steps = rows(resource["recharge"]);
+  if (!steps.length) return undefined;
+  const when = (on: unknown, short: string, long: string, dawn: string): string =>
+      t(on === "dawn" ? dawn : on === "long" ? long : short),
+    tag = styled(
+      "span",
+      "dsc-recharge",
+      steps
+        .map((step) => when(step["on"], "SR", "LR", "Dawn") + rechargeAmount(step["amount"]))
+        .join(" · "),
+    );
+  tag.title = steps
+    .map((step) => {
+      const amount = rechargeAmount(step["amount"]);
+      return (
+        when(step["on"], "Short rest", "Long rest", "Returns at dawn") +
+        (amount ? ":" + amount : "")
+      );
+    })
+    .join(" · ");
   return tag;
 }
 
@@ -1789,28 +1797,25 @@ export function restWindow(
 ): HTMLElement {
   const t = translator(view.locale),
     root = styled("div", "dsc-rest-window"),
-    returning = playResources(view.projection).filter((resource) =>
-      rows(resource["recharge"]).some(
-        (row) => kind === "long" || row["on"] === "short" || row["on"] === "shortOrLong",
-      ),
-    );
-  const list = styled("ul", "dsc-rest-list");
-  for (const resource of returning) {
+    returns = (resource: Record<string, unknown>, ...on: string[]): boolean =>
+      rows(resource["recharge"]).some((row) => on.includes(text(row["on"]))),
+    list = styled("ul", "dsc-rest-list"),
+    dawn = styled("ul", "dsc-rest-list");
+  for (const resource of playResources(view.projection)) {
     const key = String(resource["key"]),
+      name = text(resource["name"], key),
       maximum = Math.max(0, Number(resource["max"] ?? 0)),
       spent = Math.min(maximum, Math.max(0, view.input.play.resourceUses[key] ?? 0)),
-      tag = rechargeTag(resource, view.locale),
+      atDawn = returns(resource, "dawn"),
+      resting = returns(resource, "shortOrLong", "short", ...(kind === "long" ? ["long"] : []));
+    if (!resting && !(atDawn && kind === "long" && spent > 0)) continue;
+    const tag = rechargeTag(resource, view.locale),
       source = resourceSource(resource, view.locale, view.projection?.evidence);
-    list.append(
+    (resting ? list : dawn).append(
       el(
         "li",
-        styled(
-          "span",
-          "",
-          text(resource["name"], key),
-          ...(tag ? [tag] : []),
-          ...(source ? [el("small", source)] : []),
-        ),
+        styled("span", "", name, ...(tag ? [tag] : []), ...(source ? [el("small", source)] : [])),
+        ...(resting ? [] : [usesControl(view, resource, name)]),
         el("b", maximum - spent + " / " + maximum),
       ),
     );
@@ -1819,6 +1824,12 @@ export function restWindow(
     el("h3", t(kind === "short" ? "Returns on a short rest" : "Returns on a long rest")),
     list.children.length ? list : el("p", t("No resources return on this rest.")),
   );
+  if (dawn.children.length)
+    root.append(
+      el("h3", t("Returns at dawn")),
+      dawn,
+      el("p", t("At dawn, add what each item regains; a rest does not.")),
+    );
   if (recovery) root.append(recovery);
   root.append(
     el("p", t("Conditions stay until you end them.")),

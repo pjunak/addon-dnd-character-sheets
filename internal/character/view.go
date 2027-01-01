@@ -177,13 +177,21 @@ type ViewCommand struct {
 	ClassID string `json:"classId,omitempty"`
 	Ref     string `json:"ref,omitempty"`
 	// Slot is the slot or use a cast spends; "" casts without one.
-	Slot      *string  `json:"slot,omitempty"`
-	ItemID    string   `json:"itemId,omitempty"`
-	Coin      string   `json:"coin,omitempty"`
-	Needs     []string `json:"needs,omitempty"`
-	Way       ViewWay  `json:"way,omitempty"`
-	Spends    string   `json:"spends,omitempty"`
-	Available bool     `json:"available"`
+	Slot   *string  `json:"slot,omitempty"`
+	ItemID string   `json:"itemId,omitempty"`
+	Coin   string   `json:"coin,omitempty"`
+	Needs  []string `json:"needs,omitempty"`
+	Way    ViewWay  `json:"way,omitempty"`
+	Spends string   `json:"spends,omitempty"`
+	// Cost is how many uses a cast spends, when it spends uses of a source
+	// that has several, such as a wand's charges.
+	Cost int `json:"cost,omitempty"`
+	// Item is the magic item that casts the spell; CastLevel and SaveDC are its
+	// own, when it has them.
+	Item      string `json:"item,omitempty"`
+	CastLevel int    `json:"castLevel,omitempty"`
+	SaveDC    int    `json:"saveDC,omitempty"`
+	Available bool   `json:"available"`
 	// Reason is the rules' reason code when an item cannot be used.
 	Reason string `json:"reason,omitempty"`
 }
@@ -1066,9 +1074,15 @@ func (b *viewBuilder) spells() []ViewEntry {
 			switch {
 			case key == "":
 				command = ViewCommand{Operation: Operation(model.PlayCastGrantedSpell), Slot: new(string), Way: ViewWayAtWill, Available: ready}
-			case resource != nil && resource.Kind == model.ResourceCharge:
-				use := key
-				command = ViewCommand{Operation: Operation(model.PlayCastGrantedSpell), Slot: &use, Way: ViewWayFree, Spends: "use:" + key, Available: ready && resource.Remaining > 0}
+			case resource != nil && (resource.Kind == model.ResourceCharge || key == grant.CastResource):
+				use, cost := key, 1
+				if key == grant.CastResource {
+					cost = max(1, grant.CastResourceCost)
+				}
+				command = ViewCommand{Operation: Operation(model.PlayCastGrantedSpell), Slot: &use, Way: ViewWayFree, Spends: "use:" + key, Available: ready && resource.Remaining >= cost}
+				if resource.Max > 1 {
+					command.Cost = cost
+				}
 				entry.Links = append(entry.Links, "use:"+key)
 			case classSlots[grant.Ref][key]:
 				continue
@@ -1076,6 +1090,12 @@ func (b *viewBuilder) spells() []ViewEntry {
 				command = slot(model.PlayCastGrantedSpell, key)
 			}
 			command.Key = grant.Key
+			if grant.Source.Type == model.SourceItem {
+				command.Item, command.SaveDC = grant.Source.Name, grant.SaveDC
+				if grant.CastAtLevel != nil {
+					command.CastLevel = int(*grant.CastAtLevel)
+				}
+			}
 			entry.Commands = append(entry.Commands, command)
 		}
 	}
@@ -1084,6 +1104,9 @@ func (b *viewBuilder) spells() []ViewEntry {
 		sort.SliceStable(commands, func(left, right int) bool {
 			if commands[left].Way != commands[right].Way {
 				return slices.Index(viewWays, commands[left].Way) < slices.Index(viewWays, commands[right].Way)
+			}
+			if commands[left].CastLevel != commands[right].CastLevel {
+				return commands[left].CastLevel < commands[right].CastLevel
 			}
 			return b.slotLevel(commands[left]) < b.slotLevel(commands[right])
 		})

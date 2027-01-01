@@ -1311,6 +1311,9 @@
         "key": {
           "type": "string"
         },
+        "limit": {
+          "type": "integer"
+        },
         "mode": {
           "enum": [
             "add",
@@ -1329,6 +1332,7 @@
             "initiative",
             "maxHp",
             "proficiency",
+            "proficiencyBonus",
             "resourceMax",
             "savingThrow",
             "sense",
@@ -1475,6 +1479,12 @@
         },
         "slot": {
           "type": "string"
+        },
+        "variants": {
+          "items": {
+            "$ref": "#/$defs/Option"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -2249,6 +2259,9 @@
           "$ref": "#/$defs/Reference"
         },
         "spellId": {
+          "type": "string"
+        },
+        "variantId": {
           "type": "string"
         },
         "weightLb": {
@@ -3045,11 +3058,25 @@
                 "abilityMod"
               ],
               "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "roll": {
+                  "pattern": "^[1-9]\\d?d(?:3|4|6|8|10|12|20)(?:\\+[1-9]\\d?)?$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "roll"
+              ],
+              "type": "object"
             }
           ]
         },
         "on": {
           "enum": [
+            "dawn",
             "long",
             "short",
             "shortOrLong"
@@ -4476,6 +4503,9 @@
         "ritualOnly": {
           "type": "boolean"
         },
+        "saveDC": {
+          "type": "integer"
+        },
         "school": {
           "type": "string"
         },
@@ -4565,6 +4595,9 @@
         },
         "ritualOnly": {
           "type": "boolean"
+        },
+        "saveDC": {
+          "type": "integer"
         },
         "school": {
           "type": "string"
@@ -5164,14 +5197,23 @@
         "available": {
           "type": "boolean"
         },
+        "castLevel": {
+          "type": "integer"
+        },
         "classId": {
           "type": "string"
         },
         "coin": {
           "type": "string"
         },
+        "cost": {
+          "type": "integer"
+        },
         "enabled": {
           "type": "boolean"
+        },
+        "item": {
+          "type": "string"
         },
         "itemId": {
           "type": "string"
@@ -5235,6 +5277,9 @@
             "short"
           ],
           "type": "string"
+        },
+        "saveDC": {
+          "type": "integer"
         },
         "slot": {
           "type": "string"

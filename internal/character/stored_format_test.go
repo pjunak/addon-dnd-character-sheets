@@ -16,7 +16,7 @@ import (
 // storedSchemaDigest pins the schema of the stored format SchemaVersion names.
 // A change to the stored types needs a new SchemaVersion and a plan for the
 // saved sheets; see docs/RULES_EDGE_CASES.md#changing-the-stored-format.
-const storedSchemaDigest = "e2cd204caa5f9de94cb6f2ac4301b925418b6178705dc0e5f244f9dcc896c264"
+const storedSchemaDigest = "7c1b3ea35a6fd1f0563c33f9dc449b243bf217e46e72a624c26288bf015dc167"
 
 func TestStoredSchemaChangesNeedANewVersion(t *testing.T) {
 	// The digest does not depend on the schema's formatting.
@@ -53,8 +53,9 @@ func TestStoredSchemaChangesNeedANewVersion(t *testing.T) {
 	}
 }
 
-// testdata/sheet-state.json is a complete saved sheet. It must keep loading
-// and validating against the schema the host checks before every write.
+// testdata/sheet-state.json is a complete sheet saved in the previous format.
+// It must keep loading, as the current one, and validating against the schema
+// the host checks before every write.
 func TestSavedSheetLoads(t *testing.T) {
 	schemaBody, err := os.ReadFile(filepath.Join("..", "..", "contracts", "sheet-state.schema.json"))
 	if err != nil {
@@ -81,6 +82,9 @@ func TestSavedSheetLoads(t *testing.T) {
 	state, err := decodeState(body)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if state.SchemaVersion != SchemaVersion {
+		t.Fatalf("the saved sheet loaded as %s", state.SchemaVersion)
 	}
 	if len(state.Inputs.Play.Inventory) == 0 || state.Projection.Sheet.Calculation == nil {
 		t.Fatal("the saved sheet loaded incompletely")

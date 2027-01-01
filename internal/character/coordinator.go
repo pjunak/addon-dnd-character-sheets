@@ -670,12 +670,16 @@ func failure(kind, message string) error {
 	return workerrpc.NewRPCError(workerrpc.JSONRPCApplication, kind, message, false, nil)
 }
 
-// decodeState reads a saved sheet. Any other format fails; nothing is
-// partially normalized.
+// decodeState reads a saved sheet in the current format, or in the previous one
+// this release still accepts. Any other format fails; nothing is partially
+// normalized.
 func decodeState(body []byte) (State, error) {
 	var state State
 	if err := jsonexact.Decode(body, &state); err != nil {
 		return state, err
+	}
+	if state.SchemaVersion == previousSchemaVersion {
+		state.SchemaVersion = SchemaVersion
 	}
 	if state.SchemaVersion != SchemaVersion {
 		return state, fmt.Errorf("unsupported stored format %q", state.SchemaVersion)

@@ -307,6 +307,19 @@ export function playActions(
     }
     root.append(group);
   }
+  // What an item's own casting is like: its level, save DC and uses it spends.
+  const itemCast = (grant: Record<string, unknown>): string => {
+    const level = Number(grant["castAtLevel"] ?? 0),
+      dc = Number(grant["saveDC"] ?? 0),
+      cost = Number(grant["castResourceCost"] ?? 0);
+    return [
+      level && object(grant["source"])["type"] === "item" ? t("Level {0}", [level]) : "",
+      dc ? t("Save DC") + " " + dc : "",
+      cost > 1 ? t("{0}: {1}", [slotName(text(grant["castResource"])), cost]) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
   const granted = panel(t("Granted spells")),
     grantedRows: HTMLElement[] = [];
   for (const grant of rows(evaluation.spellOptions["granted"])) {
@@ -323,6 +336,7 @@ export function playActions(
         [
           spellSourceLabel(grant["source"], locale, evaluation.evidence),
           grant["castingAbility"] ? human(grant["castingAbility"]) : "",
+          itemCast(grant),
           grant["atWill"] === true ? t("At will") : "",
           grant["ritualOnly"] === true ? t("Ritual only") : "",
         ]

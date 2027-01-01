@@ -137,6 +137,7 @@ export function grantForm(
         "sense",
         "resourceMax",
         "proficiency",
+        "proficiencyBonus",
       ].map((id) => ({ id, label: t(label(id)) })),
       (value) => {
         effect.target = value as EffectTarget;

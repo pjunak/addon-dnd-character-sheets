@@ -264,7 +264,7 @@ void test("build edits are told apart, and what no command makes is never passed
 const rules = { engineId: "engine", engineVersion: "6.0.0", engineGeneration: "one", identity: {} };
 function saved(inputs: Inputs, operationId = "earlier-operation"): State {
   return {
-    schemaVersion: "6.2.0",
+    schemaVersion: "6.3.0",
     inputs: structuredClone(inputs),
     projection: { sheet: partial<Sheet>({}), explanations: {}, evidence: [], issues: [] },
     rules,
