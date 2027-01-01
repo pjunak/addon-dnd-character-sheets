@@ -311,11 +311,12 @@ export function playActions(
   const itemCast = (grant: Record<string, unknown>): string => {
     const level = Number(grant["castAtLevel"] ?? 0),
       dc = Number(grant["saveDC"] ?? 0),
-      cost = Number(grant["castResourceCost"] ?? 0);
+      cost = Number(grant["castResourceCost"] ?? 0),
+      spent = resources.find((row) => row["key"] === grant["castResource"]);
     return [
       level && object(grant["source"])["type"] === "item" ? t("Level {0}", [level]) : "",
       dc ? t("Save DC") + " " + dc : "",
-      cost > 1 ? t("{0}: {1}", [slotName(text(grant["castResource"])), cost]) : "",
+      cost > 1 && spent ? t("{0}: {1}", [spent["name"], cost]) : "",
     ]
       .filter(Boolean)
       .join(" · ");
