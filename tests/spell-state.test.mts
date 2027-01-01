@@ -1,18 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spellbookHeading, spellSourceLabel } from "#web/character-spells";
+import type { Source } from "#web/character-model";
 import "./support/translations.mts";
 void test("grant labels identify acquisitions and translate only UI terms", () => {
-  const source = {
+  const source: Source = {
+    type: "feat",
     id: "test",
     name: "Recorded Spell",
-    acquisition: { id: "asi:one", classId: "fighter", level: 6 },
+    acquisition: { id: "asi:one", name: "", classId: "fighter", level: 6 },
   };
   assert.equal(spellSourceLabel(source, "en"), "Recorded Spell · Fighter · Level 6");
   assert.equal(spellSourceLabel(source, "cs"), "Recorded Spell · Fighter · Úroveň 6");
 });
 void test("grant labels name an unnamed source from its evidence record", () => {
-  const source = { type: "feature", id: "invocation-armor-of-shadows" };
+  const source: Source = { type: "feature", id: "invocation-armor-of-shadows" };
   const evidence = [
     {
       reference: { kind: "feature", id: "invocation-armor-of-shadows" },
@@ -26,7 +28,7 @@ void test("grant labels name an unnamed source from its evidence record", () => 
   assert.equal(spellSourceLabel(source, "en"), "Invocation armor of shadows");
 });
 void test("spellbook headings separate level-granted spells from each bonus source", () => {
-  const savant = { type: "feature", id: "evoker-evocation-savant" };
+  const savant: Source = { type: "feature", id: "evoker-evocation-savant" };
   const evidence = [
     {
       reference: { kind: "feature", id: "evoker-evocation-savant" },

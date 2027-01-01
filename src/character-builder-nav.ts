@@ -13,9 +13,7 @@ export function builderDestination(view: BuildView, tab: string, target = ""): s
   if (tab !== "levels") return tab;
   const owner = target.startsWith("class:")
     ? target.slice(6)
-    : rows(view.evaluation?.plan["classChoices"]).find((choice) => choice["id"] === target)?.[
-        "classId"
-      ];
+    : rows(view.evaluation?.plan.classChoices).find((choice) => choice.id === target)?.classId;
   return typeof owner === "string" &&
     view.input.build.levels.some((level) => level.classId === owner)
     ? owner
@@ -39,8 +37,8 @@ export function builderShell(
     if (rail.isConnected) state.open = rail.open;
   });
   const progress = styled("progress", "dse-build-meter");
-  progress.max = Number(guidance["total"]) || 1;
-  progress.value = Number(guidance["complete"]) || 0;
+  progress.max = Number(guidance.total) || 1;
+  progress.value = Number(guidance.complete) || 0;
   progress.setAttribute("aria-label", t("Builder completion"));
   rail.append(
     styled(
@@ -52,14 +50,14 @@ export function builderShell(
         "strong",
         view.evaluation?.ready
           ? t("Complete")
-          : t("{0} of {1} choices complete", [guidance["complete"] ?? 0, guidance["total"] ?? 0]),
+          : t("{0} of {1} choices complete", [guidance.complete ?? 0, guidance.total ?? 0]),
       ),
     ),
   );
-  for (const section of rows(guidance["sections"])) {
+  for (const section of rows(guidance.sections)) {
     const step = styled(
       "section",
-      "dse-build-step" + (section["complete"] === section["total"] ? " is-complete" : ""),
+      "dse-build-step" + (section.complete === section.total ? " is-complete" : ""),
     );
     step.append(
       styled(
@@ -68,28 +66,28 @@ export function builderShell(
         el(
           "strong",
           t(
-            String(section["id"]) === "foundation"
+            section.id === "foundation"
               ? "Character"
-              : String(section["id"]) === "spells"
+              : section.id === "spells"
                 ? "Spells"
                 : "Levels",
           ),
         ),
-        el("span", human(section["complete"]) + "/" + human(section["total"])),
+        el("span", human(section.complete) + "/" + human(section.total)),
       ),
     );
-    for (const issue of rows(section["issues"]))
+    for (const issue of section.issues)
       step.append(
         button(
-          issue["repair"]
+          issue.repair
             ? t("Review choice: {0}", [builderLabel(issue, view.locale)])
             : builderLabel(issue, view.locale),
-          () => navigate(String(issue["tab"]), String(issue["id"])),
+          () => navigate(issue.tab, issue.id),
         ),
       );
     rail.append(step);
   }
-  if (!rows(guidance["sections"]).length)
+  if (!rows(guidance.sections).length)
     rail.append(
       styled(
         "section",
@@ -117,14 +115,12 @@ export function builderShell(
   body.setAttribute("role", "tabpanel");
   body.setAttribute("aria-labelledby", "dnd-builder-tab-" + state.tab);
   const main = styled("div", "dse-builder-main"),
-    issues = rows(guidance["sections"]).flatMap((section) => rows(section["issues"]));
-  const next = issues.find((issue) => issue["repair"]) ?? issues[0];
+    issues = rows(guidance.sections).flatMap((section) => section.issues);
+  const next = issues.find((issue) => issue.repair) ?? issues[0];
   if (next) {
     const action = button(
-      t(next["repair"] ? "Review choice: {0}" : "Next choice: {0}", [
-        builderLabel(next, view.locale),
-      ]),
-      () => navigate(String(next["tab"]), String(next["id"])),
+      t(next.repair ? "Review choice: {0}" : "Next choice: {0}", [builderLabel(next, view.locale)]),
+      () => navigate(next.tab, next.id),
     );
     action.className = "dse-builder-next";
     main.append(action);

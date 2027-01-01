@@ -74,12 +74,12 @@ export function wordingText(wording: Wording, locale: string): string {
 
 /** A guidance label (Engine `Text`) in the view's language. */
 export function builderLabel(
-  guidance: Record<string, unknown>,
+  guidance: { label?: string; labelKey?: string; labelArgs?: readonly string[] },
   locale: string,
   fallback = "",
 ): string {
   return wordingText(
-    engineWording(text(guidance["label"], fallback), guidance["labelKey"], guidance["labelArgs"]),
+    engineWording(text(guidance.label, fallback), guidance.labelKey, guidance.labelArgs),
     locale,
   );
 }

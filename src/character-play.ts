@@ -6,13 +6,12 @@ import {
   spellSourceLabel,
   type PlayFilterState,
 } from "./character-spells.js";
-import type { Inputs, PlayCommand, Result } from "./character-model.js";
+import type { Inputs, PlayCommand, Result, SpellGrantOptions } from "./character-model.js";
 import { translator } from "./character-locale.js";
 import {
   newId,
   object,
   rows,
-  strings,
   text,
   type CatalogRecord,
   catalogRecord,
@@ -47,13 +46,13 @@ export function playActions(
     ),
     names = new Map(catalog.map((record) => [record.id, text(record.value["name"], record.id)]));
   const spellName = (id: string): string => names.get(id) ?? id;
-  const resources = rows(evaluation.sheet["resources"]);
+  const resources = rows(evaluation.sheet.resources);
   const slotName = (key: string): string => {
-    const resource = resources.find((row) => row["key"] === key);
+    const resource = resources.find((row) => row.key === key);
     if (!resource) return key;
-    return resource["kind"] === "slot"
-      ? slotLabel(resource, resource["remaining"], resource["max"], locale)
-      : t("{0} · {1}/{2}", [resource["name"], resource["remaining"], resource["max"]]);
+    return resource.kind === "slot"
+      ? slotLabel(resource, resource.remaining, resource.max, locale)
+      : t("{0} · {1}/{2}", [resource.name, resource.remaining, resource.max]);
   };
   // Spells sort by level under a heading that shows the level's remaining slots.
   const byLevel = (group: HTMLElement, spellRows: HTMLElement[]): void => {
@@ -67,7 +66,7 @@ export function playActions(
       if (level !== current) {
         current = level;
         const slot = resources.find(
-          (resource) => resource["kind"] === "slot" && String(resource["level"]) === level,
+          (resource) => resource.kind === "slot" && String(resource.level) === level,
         );
         const heading = styled(
           "h4",
@@ -75,7 +74,7 @@ export function playActions(
           level === "0"
             ? t("Cantrips")
             : slot
-              ? t("Level {0} · {1} / {2}", [level, slot["remaining"], slot["max"]])
+              ? t("Level {0} · {1} / {2}", [level, slot.remaining, slot.max])
               : t("Level {0}", [level]),
         );
         heading.dataset["spellLevelHeading"] = level;
@@ -114,15 +113,15 @@ export function playActions(
       : [];
   };
   if (section === "recovery")
-    for (const resource of rows(evaluation.sheet["resources"]).filter(
-      (row) => row["kind"] === "hitdice",
+    for (const resource of rows(evaluation.sheet.resources).filter(
+      (row) => row.kind === "hitdice",
     )) {
-      const key = String(resource["key"]);
+      const key = resource.key;
       let result: number | undefined;
       root.append(
         field(
           section + "/hit-die/" + key,
-          t("{0} — recorded die result", [human(resource["name"])]),
+          t("{0} — recorded die result", [human(resource.name)]),
           numberInput(
             undefined,
             (value) => {
@@ -187,7 +186,7 @@ export function playActions(
   };
   root.append(chips, filters.controls);
   // The spell being concentrated on carries an "active" pill after its name.
-  const concentrating = text(object(evaluation.sheet["concentration"])["ref"]);
+  const concentrating = text(object(evaluation.sheet.concentration).ref);
   const spellRow = (ref: string): HTMLElement => {
     const name = rule(spellName(ref), { kind: "spell", id: ref });
     return markSpellRow(
@@ -203,12 +202,12 @@ export function playActions(
       catalog,
     );
   };
-  for (const caster of rows(evaluation.spellOptions["classes"])) {
-    const classId = String(caster["classId"]),
+  for (const caster of evaluation.spellOptions.classes) {
+    const classId = caster.classId,
       group = panel(t("{0} spells", [label(classId)])),
       spellRows: HTMLElement[] = [];
-    for (const [ref, rawSlots] of Object.entries(object(caster["castSlots"]))) {
-      const slots = strings(rawSlots);
+    for (const [ref, rawSlots] of Object.entries(caster.castSlots)) {
+      const slots = rawSlots;
       let slot = slots[0] ?? "";
       const row = spellRow(ref);
       row.append(
@@ -219,7 +218,7 @@ export function playActions(
       row.append(button(t("Cast"), () => act({ operation: "cast-spell", classId, ref, slot })));
       spellRows.push(row);
     }
-    for (const ref of strings(caster["ritualIds"])) {
+    for (const ref of caster.ritualIds) {
       const row = spellRow(ref);
       row.append(
         button(t("Cast as ritual"), () => act({ operation: "cast-ritual", classId, ref })),
@@ -227,7 +226,7 @@ export function playActions(
       spellRows.push(row);
     }
     byLevel(group, spellRows);
-    const costs = object(caster["copyCosts"]),
+    const costs = caster.copyCosts,
       copyOptions = Object.keys(costs).filter(
         (id) => !input.build.spells.spellbook[classId]?.includes(id),
       );
@@ -270,7 +269,7 @@ export function playActions(
         }),
       );
     }
-    if (caster["canSwap"] === true && input.play.preparedSpells[classId]?.length) {
+    if (caster.canSwap === true && input.play.preparedSpells[classId]?.length) {
       let out = "",
         ref = "";
       group.append(
@@ -291,7 +290,7 @@ export function playActions(
           t("Replacement spell"),
           select(
             "",
-            strings(caster["spellIds"])
+            caster.spellIds
               .filter((id) => Number(catalogRecord(catalog, id)?.value["level"]) > 0)
               .map((id) => ({ id, label: spellName(id) })),
             (value) => {
@@ -308,25 +307,25 @@ export function playActions(
     root.append(group);
   }
   // What an item's own casting is like: its level, save DC and uses it spends.
-  const itemCast = (grant: Record<string, unknown>): string => {
-    const level = Number(grant["castAtLevel"] ?? 0),
-      dc = Number(grant["saveDC"] ?? 0),
-      cost = Number(grant["castResourceCost"] ?? 0),
-      spent = resources.find((row) => row["key"] === grant["castResource"]);
+  const itemCast = (grant: SpellGrantOptions): string => {
+    const level = grant.castAtLevel ?? 0,
+      dc = grant.saveDC ?? 0,
+      cost = grant.castResourceCost ?? 0,
+      spent = resources.find((row) => row.key === grant.castResource);
     return [
-      level && object(grant["source"])["type"] === "item" ? t("Level {0}", [level]) : "",
+      level && grant.source.type === "item" ? t("Level {0}", [level]) : "",
       dc ? t("Save DC") + " " + dc : "",
-      cost > 1 && spent ? t("{0}: {1}", [spent["name"], cost]) : "",
+      cost > 1 && spent ? t("{0}: {1}", [spent.name, cost]) : "",
     ]
       .filter(Boolean)
       .join(" · ");
   };
   const granted = panel(t("Granted spells")),
     grantedRows: HTMLElement[] = [];
-  for (const grant of rows(evaluation.spellOptions["granted"])) {
-    const ref = String(grant["ref"]),
-      key = String(grant["key"]),
-      slots = strings(grant["slots"]);
+  for (const grant of evaluation.spellOptions.granted) {
+    const ref = grant.ref,
+      key = grant.key,
+      slots = grant.slots;
     let slot = slots[0] ?? "";
     const row = spellRow(ref);
     row.dataset["spellGrant"] = key;
@@ -335,11 +334,11 @@ export function playActions(
         "span",
         "dnd-spell-source",
         [
-          spellSourceLabel(grant["source"], locale, evaluation.evidence),
-          grant["castingAbility"] ? human(grant["castingAbility"]) : "",
+          spellSourceLabel(grant.source, locale, evaluation.evidence),
+          grant.castingAbility ? human(grant.castingAbility) : "",
           itemCast(grant),
-          grant["atWill"] === true ? t("At will") : "",
-          grant["ritualOnly"] === true ? t("Ritual only") : "",
+          grant.atWill === true ? t("At will") : "",
+          grant.ritualOnly === true ? t("Ritual only") : "",
         ]
           .filter(Boolean)
           .join(" · "),
@@ -351,7 +350,7 @@ export function playActions(
       }),
     );
     row.append(
-      button(t(grant["ritualOnly"] === true ? "Cast as ritual" : "Cast"), () =>
+      button(t(grant.ritualOnly === true ? "Cast as ritual" : "Cast"), () =>
         act({ operation: "cast-granted-spell", key, slot }),
       ),
     );

@@ -1,4 +1,5 @@
 import type {
+  Attack,
   EffectCause,
   EffectChange,
   EffectTone,
@@ -21,11 +22,11 @@ export interface ValueMark {
 }
 
 /** The Engine's stable key of an attack row (`character.AttackKey`). */
-export function attackKey(attack: Record<string, unknown>): string {
-  if (text(attack["itemId"])) return "item:" + text(attack["itemId"]);
-  if (text(attack["featureAttack"])) return "feature:" + text(attack["featureAttack"]);
-  if (attack["unarmed"] === true) return "unarmed";
-  return "ref:" + text(attack["ref"]);
+export function attackKey(attack: Attack): string {
+  if (text(attack.itemId)) return "item:" + text(attack.itemId);
+  if (text(attack.featureAttack)) return "feature:" + text(attack.featureAttack);
+  if (attack.unarmed === true) return "unarmed";
+  return "ref:" + text(attack.ref);
 }
 
 /**
@@ -39,15 +40,13 @@ export function markTarget(
 ): { path: string; row?: string } {
   const weapon = /^weapons\.(\d+)\.(attackBonus|damage)$/u.exec(path);
   if (weapon) {
-    const attack = rows(projection?.sheet["weapons"])[Number(weapon[1])];
+    const attack = rows(projection?.sheet.weapons)[Number(weapon[1])];
     return attack ? { path: "weapons." + weapon[2], row: attackKey(attack) } : { path };
   }
   const caster = /^spellcasting\.perClass\.(\d+)\.(spellAttack|saveDC)$/u.exec(path);
   if (caster) {
-    const row = rows(object(projection?.sheet["spellcasting"])["perClass"])[Number(caster[1])];
-    return row
-      ? { path: "spellcasting.perClass." + caster[2], row: text(row["classId"]) }
-      : { path };
+    const row = rows(object(projection?.sheet.spellcasting).perClass)[Number(caster[1])];
+    return row ? { path: "spellcasting.perClass." + caster[2], row: row.classId } : { path };
   }
   if (path === "concentrationSaveBonus") return { path: "concentration.saveBonus" };
   return { path };

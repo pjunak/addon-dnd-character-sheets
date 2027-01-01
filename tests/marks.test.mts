@@ -10,7 +10,8 @@ import {
   valueMark,
   withMarks,
 } from "#web/character-marks";
-import type { EffectCause, Projection, Sheet, TemporaryEffect } from "#web/character-model";
+import { partial } from "./support/helpers.mts";
+import type { Attack, EffectCause, Projection, Sheet, TemporaryEffect } from "#web/character-model";
 
 const poisoned: EffectCause = {
   kind: "condition",
@@ -87,7 +88,10 @@ test("displayed rows are named by key, never by position", () => {
   assert.equal(displayedMark(sheet, "weapons.7.attackBonus"), undefined);
   assert.equal(displayedMark(sheet, "spellcasting.perClass.0.saveDC")?.tone, "bonus");
   assert.equal(displayedMark(sheet, "concentrationSaveBonus")?.tone, "penalty");
-  assert.equal(attackKey({ featureAttack: "psychic-blade" }), "feature:psychic-blade");
+  assert.equal(
+    attackKey(partial<Attack>({ featureAttack: "psychic-blade" })),
+    "feature:psychic-blade",
+  );
 });
 
 test("marks come from the evaluation, never from the saved projection", () => {

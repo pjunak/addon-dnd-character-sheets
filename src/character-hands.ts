@@ -59,7 +59,7 @@ export function handsRead(
       ),
       el("p", t("This item is carried and inactive; its attunement is retained.")),
     );
-  const reason = restoreMessage(object(projection?.sheet["hands"])["restoreReason"], locale);
+  const reason = restoreMessage(object(projection?.sheet.hands).restoreReason, locale);
   if (reason) root.append(el("p", reason));
   return root;
 }
@@ -72,7 +72,7 @@ export function handControls(view: SheetView, combat: boolean): HTMLElement {
     two = hands?.grip === "two";
   const root = rulesTarget(panel(t("Hands and grip")), "hands"),
     joined = styled("div", "dse-hands"),
-    options = rows(view.hands["options"]);
+    options = rows(view.hands.options);
   root.dataset["hands"] = "";
   const draw = (hand: "main" | "off"): HTMLElement => {
     const chosen = hands?.[hand] ?? "",
@@ -80,13 +80,13 @@ export function handControls(view: SheetView, combat: boolean): HTMLElement {
     const choices = options
       .filter(
         (option) =>
-          option[hand === "main" ? "canMain" : "canOff"] === true || option["itemId"] === chosen,
+          option[hand === "main" ? "canMain" : "canOff"] === true || option.itemId === chosen,
       )
       .map((option) => ({
-        id: String(option["itemId"]),
-        label: String(option["name"]),
+        id: option.itemId,
+        label: option.name,
         disabled:
-          option["itemId"] === opposite || option[hand === "main" ? "canMain" : "canOff"] !== true,
+          option.itemId === opposite || option[hand === "main" ? "canMain" : "canOff"] !== true,
       }));
     if (chosen && !choices.some((option) => option.id === chosen))
       choices.push({
@@ -119,8 +119,8 @@ export function handControls(view: SheetView, combat: boolean): HTMLElement {
       );
     }
     if (combat && chosen) {
-      const weapons = rows(view.projection?.sheet["weapons"]),
-        index = weapons.findIndex((weapon) => weapon["itemId"] === chosen);
+      const weapons = rows(view.projection?.sheet.weapons),
+        index = weapons.findIndex((weapon) => weapon.itemId === chosen);
       if (index >= 0)
         wrapper.append(
           styled(
@@ -128,11 +128,11 @@ export function handControls(view: SheetView, combat: boolean): HTMLElement {
             "dse-hand-attack",
             savedRule(
               view.projection,
-              t("Attack {0}", [signed(weapons[index]!["attackBonus"])]),
+              t("Attack {0}", [signed(weapons[index]!.attackBonus)]),
               `weapons.${index}.attackBonus`,
             ),
             el("span", " · "),
-            savedRule(view.projection, human(weapons[index]!["damage"]), `weapons.${index}.damage`),
+            savedRule(view.projection, human(weapons[index]!.damage), `weapons.${index}.damage`),
           ),
         );
     }
@@ -149,10 +149,10 @@ export function handControls(view: SheetView, combat: boolean): HTMLElement {
   grip.prepend(uiIcon("link", "dse-grip-icon"));
   joined.append(draw("main"), grip, draw("off"));
   root.append(joined);
-  if (two && !strings(view.hands["grips"]).includes("one"))
+  if (two && !strings(view.hands.grips).includes("one"))
     root.append(el("p", t("This weapon requires two hands.")));
   const reason = restoreMessage(
-    view.hands["restoreReason"] || object(view.projection?.sheet["hands"])["restoreReason"],
+    view.hands.restoreReason || object(view.projection?.sheet.hands).restoreReason,
     view.locale,
   );
   if (reason) root.append(el("p", reason));

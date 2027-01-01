@@ -33,7 +33,7 @@ export function proficiencyGroups(
   locale: string,
 ): TrainingGroup[] {
   const t = translator(locale),
-    training = object(projection?.sheet["proficiencies"]);
+    training = object(projection?.sheet.proficiencies);
   const entry = (kind: string, id: string, path?: string): TrainingEntry => {
     const evidence = projection?.evidence.find(
       (source) => source.reference.kind === kind && source.reference.id === id,
@@ -86,7 +86,7 @@ export function proficiencyGroups(
     dictionary(
       "saves",
       "Saving throws",
-      training["saves"],
+      training.saves,
       (value) => value === true,
       "save",
       "saves",
@@ -94,7 +94,7 @@ export function proficiencyGroups(
     dictionary(
       "skills",
       "Skills",
-      training["skills"],
+      training.skills,
       (value) => value === "proficient",
       "skill",
       "skills",
@@ -102,20 +102,15 @@ export function proficiencyGroups(
     dictionary(
       "expertise",
       "Expertise",
-      training["skills"],
+      training.skills,
       (value) => value === "expertise",
       "skill",
       "skills",
     ),
-    list("armor", "Armor", "armor", training["armor"]),
-    list("weapons", "Weapons", "weapon", training["weapons"]),
-    list("tools", "Tools", "tool", training["tools"]),
-    list(
-      "languages",
-      "Languages",
-      "language",
-      training["languages"] ?? projection?.sheet["languages"],
-    ),
+    list("armor", "Armor", "armor", training.armor),
+    list("weapons", "Weapons", "weapon", training.weapons),
+    list("tools", "Tools", "tool", training.tools),
+    list("languages", "Languages", "language", training.languages ?? projection?.sheet.languages),
   ];
 }
 

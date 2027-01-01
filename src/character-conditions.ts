@@ -1,4 +1,4 @@
-import type { Inputs, Projection, Reference } from "./character-model.js";
+import type { Inputs, Projection, Reference, SheetCondition } from "./character-model.js";
 import { object, rows, text } from "./character-client.js";
 import { translator } from "./character-locale.js";
 import { spellSourceLabel } from "./character-spells.js";
@@ -6,13 +6,13 @@ import { el, panel, rule, signed, styled } from "./character-ui.js";
 import { rulesTarget } from "./character-rule-notes.js";
 
 export function conditionName(
-  row: Record<string, unknown>,
+  row: Partial<Pick<SheetCondition, "labelKey" | "name">>,
   locale: string,
   fallback: string,
 ): string {
-  return typeof row["labelKey"] === "string" && row["labelKey"]
-    ? translator(locale)(row["labelKey"])
-    : text(row["name"], fallback);
+  return typeof row.labelKey === "string" && row.labelKey
+    ? translator(locale)(row.labelKey)
+    : text(row.name, fallback);
 }
 
 /** A condition active items give, such as Fate-Touched from each Cursed Card. */
@@ -32,24 +32,24 @@ export function grantedConditions(
   projection: Projection | undefined,
   locale: string,
 ): GrantedCondition[] {
-  return rows(projection?.sheet["conditions"])
-    .filter((row) => row["granted"] === true)
+  return rows(projection?.sheet.conditions)
+    .filter((row) => row.granted === true)
     .map((row) => {
-      const id = text(row["id"]),
-        level = Number(row["level"]);
+      const id = row.id,
+        level = row.level;
       return {
         id,
         name: conditionName(row, locale, id),
         level: Number.isInteger(level) && level > 0 ? level : 1,
-        summary: text(row["summary"]),
+        summary: row.summary,
         sources: [
           ...new Set(
-            rows(row["sources"]).map((source) =>
+            rows(row.sources).map((source) =>
               spellSourceLabel(source, locale, projection?.evidence),
             ),
           ),
         ],
-        immune: row["status"] === "immune",
+        immune: row.status === "immune",
       };
     });
 }
@@ -66,34 +66,31 @@ export function conditionsRead(
   const heading = root.querySelector<HTMLElement>("h3")!;
   heading.tabIndex = -1;
   heading.dataset["focusKey"] = "conditions/heading";
-  const saved = rows(projection?.sheet["conditions"]),
+  const saved = rows(projection?.sheet.conditions),
     granted = grantedConditions(projection, locale);
   if (!input.play.conditions?.length && !granted.length)
     root.append(el("p", t("No active conditions.")));
   for (const condition of input.play.conditions ?? []) {
-    const data = saved.find((row) => row["id"] === condition.id && row["granted"] !== true) ?? {},
+    const data = object(saved.find((row) => row.id === condition.id && row.granted !== true)),
       name = conditionName(data, locale, condition.id);
-    const reference = object(data["reference"]),
-      source: Reference | undefined =
-        typeof reference["id"] === "string" && reference["id"]
-          ? { kind: "rule", id: reference["id"] }
-          : undefined;
+    const reference = object(data.reference),
+      source: Reference | undefined = reference.id ? { kind: "rule", id: reference.id } : undefined;
     const row = styled("div", "dse-condition"),
       details = el("details", el("summary", rule(name, source, undefined, undefined, projection)));
     row.dataset["conditionId"] = condition.id;
     details.dataset["detailsKey"] = "condition/" + condition.id;
-    if (data["summary"]) details.append(el("p", text(data["summary"])));
+    if (data.summary) details.append(el("p", data.summary));
     row.append(details, el("span", t("Level {0}", [condition.level])));
-    if (data["status"] === "immune")
+    if (data.status === "immune")
       row.append(el("p", t("Immune: retained for tracking; its effects are inactive.")));
-    if (data["status"] === "unavailable")
+    if (data.status === "unavailable")
       row.append(
         el(
           "p",
           t("This condition is unavailable in the current rules. Remove it or restore its source."),
         ),
       );
-    if (data["terminal"] === true)
+    if (data.terminal === true)
       row.append(
         styled(
           "p",
@@ -121,7 +118,7 @@ export function conditionsRead(
     root.append(row);
   }
   if (input.play.conditions?.length) {
-    const adjustment = object(projection?.sheet["conditionEffects"])["d20Adjustment"];
+    const adjustment = object(projection?.sheet.conditionEffects).d20Adjustment;
     if (typeof adjustment === "number" && adjustment !== 0)
       root.append(
         el(

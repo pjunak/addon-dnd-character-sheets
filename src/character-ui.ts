@@ -1,6 +1,5 @@
 import type { Explanation, Projection, Reference } from "./character-model.js";
 import type { UIIconName } from "./codex/ui-controls.js";
-import { object } from "./character-client.js";
 import { translator } from "./character-locale.js";
 import { explanationText } from "./character-feedback.js";
 
@@ -244,7 +243,7 @@ export function human(value: unknown): string {
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
     return String(value);
   if (Array.isArray(value)) return value.map(human).join(", ");
-  return Object.entries(object(value))
+  return Object.entries(value)
     .map(([key, item]) => `${label(key)}: ${human(item)}`)
     .join("; ");
 }

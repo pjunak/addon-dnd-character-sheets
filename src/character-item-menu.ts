@@ -40,8 +40,7 @@ export function itemMenu(view: SheetView, item: Item, open: () => void): MenuIte
     const usable = object(view.quickUse[id]);
     items.push({
       label: t("Use one"),
-      disabled:
-        usable["canUse"] !== true && (quickUseReason(usable["reason"], view.locale) || true),
+      disabled: usable.canUse !== true && (quickUseReason(usable.reason, view.locale) || true),
       run: () => void view.act({ operation: "consume-item", itemId: id }),
     });
   }
@@ -54,8 +53,8 @@ export function itemMenu(view: SheetView, item: Item, open: () => void): MenuIte
       checked: item.location === location,
       disabled:
         location === "equipped" &&
-        eligibility["canEquip"] !== true &&
-        (equipmentReason(eligibility["equipReason"], view.locale) || true),
+        eligibility.canEquip !== true &&
+        (equipmentReason(eligibility.equipReason, view.locale) || true),
       run: () =>
         changed(moveEquipment(play.inventory, id, location, view.equipment, view.projection)),
     })),
@@ -70,7 +69,7 @@ export function itemMenu(view: SheetView, item: Item, open: () => void): MenuIte
         run: () => changed(assignContainer(view.input, id, container.id)),
       })),
     });
-  if (item.attuned || eligibility["attuneReason"] !== "not-required") {
+  if (item.attuned || eligibility.attuneReason !== "not-required") {
     const choice = attunementChoice(item, view.equipment);
     items.push({
       label: t("Attuned"),

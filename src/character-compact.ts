@@ -26,7 +26,18 @@ import {
 } from "./character-sheet.js";
 import { abilities, object, rows, strings, text } from "./character-client.js";
 import { gearNote } from "./character-magic-gear.js";
-import type { Hand, Item, Sheet } from "./character-model.js";
+import type {
+  Attack,
+  Derived,
+  Hand,
+  HandsGuidance,
+  Item,
+  Recharge,
+  Reference,
+  Resource,
+  Sheet,
+  Source,
+} from "./character-model.js";
 import {
   assignBodyPlacement,
   equipmentReason,
@@ -51,7 +62,6 @@ import {
 import { conditionName, grantedConditions } from "./character-conditions.js";
 import { parseHpEntry } from "./character-hp.js";
 import { abilityNames, translator } from "./character-locale.js";
-import type { Reference } from "./character-model.js";
 import { proficiencyGroups } from "./character-proficiencies.js";
 import { rulesTarget } from "./character-rule-notes.js";
 import type { UIIconName } from "./codex/ui-controls.js";
@@ -119,8 +129,8 @@ function cell(label: string, value: Node, stat: string, unit?: string): HTMLElem
   return node;
 }
 
-function derivedCell(view: SheetView, name: string, key: string, sign = false): HTMLElement {
-  const derived = object(view.projection?.sheet["derived"]);
+function derivedCell(view: SheetView, name: string, key: keyof Derived, sign = false): HTMLElement {
+  const derived = object(view.projection?.sheet.derived);
   return cell(
     translator(view.locale)(name),
     savedRule(view.projection, sign ? signed(derived[key]) : human(derived[key]), "derived." + key),
@@ -131,8 +141,8 @@ function derivedCell(view: SheetView, name: string, key: string, sign = false): 
 
 function hitPoints(view: SheetView): HTMLElement {
   const t = translator(view.locale),
-    derived = object(view.projection?.sheet["derived"]),
-    maximum = Number(derived["maxHp"] ?? 0);
+    derived = object(view.projection?.sheet.derived),
+    maximum = derived.maxHp ?? 0;
   const hp = styled("div", "dsc-health");
   const current = el("input");
   current.type = "text";
@@ -223,7 +233,7 @@ function hitPoints(view: SheetView): HTMLElement {
       "dsc-hp-values",
       current,
       el("span", "/"),
-      savedRule(view.projection, human(derived["maxHp"]), "derived.maxHp"),
+      savedRule(view.projection, human(derived.maxHp), "derived.maxHp"),
       styled("label", "dsc-temp", "+", temporary, t("temp")),
     ),
     bar,
@@ -255,18 +265,18 @@ function inspiration(view: SheetView): HTMLElement {
 // Kept and End, or the condition that has already ended it.
 export function concentrationChip(view: SheetView): HTMLElement | undefined {
   const t = translator(view.locale),
-    concentration = object(view.projection?.sheet["concentration"]),
-    ref = text(concentration["ref"]);
+    concentration = object(view.projection?.sheet.concentration),
+    ref = text(concentration.ref);
   if (!ref) return undefined;
-  const name = text(concentration["name"], ref),
+  const name = text(concentration.name, ref),
     chip = styled(
       "span",
       "dsc-chip dsc-concentration",
       uiIcon("concentration", "dsc-chip-icon"),
       rule(name, { kind: "spell", id: ref }, undefined, undefined, view.projection),
     ),
-    endedBy = text(concentration["endedBy"]),
-    dc = concentration["saveDC"];
+    endedBy = text(concentration.endedBy),
+    dc = concentration.saveDC;
   chip.title = t("Concentrating on {0}", [name]);
   if (endedBy) {
     chip.dataset["state"] = "inactive";
@@ -275,8 +285,8 @@ export function concentrationChip(view: SheetView): HTMLElement | undefined {
     const save = styled("b", "dsc-concentration-save", t("DC {0}", [dc]));
     const savedMark = displayedMark(view.projection, "concentrationSaveBonus");
     save.title = t("{0} save {1} keeps concentration on {2}.", [
-      t(abilityNames[text(concentration["saveAbility"])] ?? ""),
-      signed(concentration["saveBonus"]),
+      t(abilityNames[text(concentration.saveAbility)] ?? ""),
+      signed(concentration.saveBonus),
       name,
     ]);
     const kept = button(
@@ -310,30 +320,28 @@ function statusRow(
 ): HTMLElement | undefined {
   const t = translator(view.locale),
     root = rulesTarget(styled("div", "dsc-status"), "conditions"),
-    saved = rows(view.projection?.sheet["conditions"]),
-    options = rows(view.conditions["options"]);
+    saved = rows(view.projection?.sheet.conditions),
+    options = rows(view.conditions.options);
   root.setAttribute("aria-label", t("Conditions"));
   const concentration = concentrationChip(view);
   if (concentration) root.append(concentration);
   for (const condition of view.input.play.conditions ?? []) {
-    const data = saved.find((row) => row["id"] === condition.id && row["granted"] !== true) ?? {},
-      option = options.find((row) => row["id"] === condition.id),
+    const data = object(saved.find((row) => row.id === condition.id && row.granted !== true)),
+      option = options.find((row) => row.id === condition.id),
       name = conditionName(
         Object.keys(data).length ? data : (option ?? {}),
         view.locale,
         condition.id,
       ),
-      reference = object(data["reference"]);
+      reference = object(data.reference);
     const chip = styled(
       "span",
       "dsc-chip dsc-condition",
       rule(
         name,
-        typeof reference["id"] === "string" && reference["id"]
-          ? { kind: "rule", id: reference["id"] }
-          : undefined,
+        reference.id ? { kind: "rule", id: reference.id } : undefined,
         undefined,
-        text(data["summary"]) || undefined,
+        text(data.summary) || undefined,
         view.projection,
       ),
     );
@@ -350,21 +358,21 @@ function statusRow(
     chip.addEventListener("pointerleave", () => link(false));
     chip.addEventListener("focusin", () => link(true));
     chip.addEventListener("focusout", () => link(false));
-    if (data["status"] === "immune") {
+    if (data.status === "immune") {
       chip.dataset["state"] = "inactive";
       chip.title = t("Immune: retained for tracking; its effects are inactive.");
-    } else if (data["status"] === "unavailable") {
+    } else if (data.status === "unavailable") {
       chip.dataset["state"] = "inactive";
       chip.title = t(
         "This condition is unavailable in the current rules. Remove it or restore its source.",
       );
-    } else if (data["terminal"] === true) {
+    } else if (data.terminal === true) {
       chip.dataset["state"] = "terminal";
       chip.title = t(
         "This condition has reached its terminal level. Resolve the outcome at the table.",
       );
     }
-    const maximumLevel = Number(option?.["maximumLevel"] ?? 1);
+    const maximumLevel = option?.maximumLevel ?? 1;
     if (view.canEditConditions && maximumLevel > 1) {
       const step = (delta: number): void => {
         condition.level = Math.max(1, Math.min(maximumLevel, condition.level + delta));
@@ -432,7 +440,7 @@ function statusRow(
     }
     root.append(chip);
   }
-  const adjustment = object(view.projection?.sheet["conditionEffects"])["d20Adjustment"];
+  const adjustment = object(view.projection?.sheet.conditionEffects).d20Adjustment;
   if (view.input.play.conditions?.length && typeof adjustment === "number" && adjustment !== 0) {
     const chip = styled(
       "span",
@@ -450,18 +458,18 @@ function statusRow(
     );
     root.append(chip);
   }
-  if (view.canEditConditions && view.conditions["available"] === true) {
+  if (view.canEditConditions && view.conditions.available === true) {
     const available = options.filter(
       (option) =>
-        option["canAdd"] === true &&
-        !view.input.play.conditions?.some((value) => value.id === option["id"]),
+        option.canAdd === true &&
+        !view.input.play.conditions?.some((value) => value.id === option.id),
     );
     if (available.length) {
       const add = select(
         "",
         available.map((option) => ({
-          id: String(option["id"]),
-          label: conditionName(option, view.locale, String(option["id"])),
+          id: option.id,
+          label: conditionName(option, view.locale, option.id),
         })),
         (id) => {
           if (!id || view.input.play.conditions?.some((value) => value.id === id)) return;
@@ -523,19 +531,21 @@ function compactVitals(
 }
 
 /** What a recharge step gives back, as shown after the rest: "", " ½", " +1d6+1". */
-function rechargeAmount(amount: unknown): string {
-  if (amount === undefined || amount === "full") return "";
+function rechargeAmount(amount: Recharge["amount"]): string {
+  if (amount === "full") return "";
   if (amount === "halfLevel") return " ½";
   const given =
     typeof amount === "number"
       ? String(amount)
-      : text(object(amount)["abilityMod"] ?? object(amount)["roll"]);
+      : "roll" in amount
+        ? amount.roll
+        : amount.abilityMod;
   return given && " +" + given;
 }
 
-function rechargeTag(resource: Record<string, unknown>, locale: string): HTMLElement | undefined {
+function rechargeTag(resource: Resource, locale: string): HTMLElement | undefined {
   const t = translator(locale),
-    steps = rows(resource["recharge"]);
+    steps = resource.recharge;
   if (!steps.length) return undefined;
   const when = (on: unknown, short: string, long: string, dawn: string): string =>
       t(on === "dawn" ? dawn : on === "long" ? long : short),
@@ -543,15 +553,14 @@ function rechargeTag(resource: Record<string, unknown>, locale: string): HTMLEle
       "span",
       "dsc-recharge",
       steps
-        .map((step) => when(step["on"], "SR", "LR", "Dawn") + rechargeAmount(step["amount"]))
+        .map((step) => when(step.on, "SR", "LR", "Dawn") + rechargeAmount(step.amount))
         .join(" · "),
     );
   tag.title = steps
     .map((step) => {
-      const amount = rechargeAmount(step["amount"]);
+      const amount = rechargeAmount(step.amount);
       return (
-        when(step["on"], "Short rest", "Long rest", "Returns at dawn") +
-        (amount ? ":" + amount : "")
+        when(step.on, "Short rest", "Long rest", "Returns at dawn") + (amount ? ":" + amount : "")
       );
     })
     .join(" · ");
@@ -559,14 +568,10 @@ function rechargeTag(resource: Record<string, unknown>, locale: string): HTMLEle
 }
 
 // Spent uses are authored play state; pips show what remains.
-function usesControl(
-  view: SheetView,
-  resource: Record<string, unknown>,
-  name: string,
-): HTMLElement {
+function usesControl(view: SheetView, resource: Resource, name: string): HTMLElement {
   const t = translator(view.locale),
-    key = String(resource["key"]),
-    maximum = Math.max(0, Number(resource["max"] ?? 0)),
+    key = resource.key,
+    maximum = Math.max(0, resource.max),
     spent = Math.min(maximum, Math.max(0, view.input.play.resourceUses[key] ?? 0)),
     remaining = maximum - spent;
   const set = (next: number): void => {
@@ -577,9 +582,7 @@ function usesControl(
   if (maximum <= 12) {
     const group = styled("span", "dsc-pips");
     // Spell slots and hit dice are round; feature uses such as Channel Divinity are diamonds.
-    group.dataset["shape"] = ["slot", "hitdice"].includes(text(resource["kind"]))
-      ? "round"
-      : "diamond";
+    group.dataset["shape"] = ["slot", "hitdice"].includes(resource.kind) ? "round" : "diamond";
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", t("{0}: {1} of {2} left", [name, remaining, maximum]));
     for (let index = 0; index < maximum; index++) {
@@ -635,9 +638,9 @@ function limitedUses(view: SheetView): HTMLElement {
       ),
     );
   for (const resource of playResources(view.projection)) {
-    const key = String(resource["key"]),
-      name = text(resource["name"], key),
-      maximum = Math.max(0, Number(resource["max"] ?? 0)),
+    const key = resource.key,
+      name = resource.name,
+      maximum = Math.max(0, resource.max),
       spent = Math.min(maximum, Math.max(0, view.input.play.resourceUses[key] ?? 0));
     const label = styled(
       "span",
@@ -659,9 +662,9 @@ function limitedUses(view: SheetView): HTMLElement {
     list.append(row);
   }
   root.append(list);
-  for (const activation of rows(sheet["activations"])) {
-    const key = String(activation["key"]),
-      name = String(activation["name"]);
+  for (const activation of rows(sheet.activations)) {
+    const key = activation.key,
+      name = activation.name;
     root.append(
       button(
         t("{0} {1}", [t(view.input.play.activeFeatures[key] ? "End" : "Activate"), name]),
@@ -686,19 +689,19 @@ function combatAbilities(view: SheetView): HTMLElement {
     root = styled("div", "dsc-combat-abilities");
   root.setAttribute("aria-label", t("Ability modifiers and saving throws"));
   for (const ability of abilities) {
-    const score = object(object(sheet["abilities"])[ability]),
-      save = object(object(sheet["saves"])[ability]);
+    const score = object(object(sheet.abilities)[ability]),
+      save = object(object(sheet.saves)[ability]);
     const shield = styled("span", "dse-dot dse-shield");
-    shield.dataset["proficient"] = String(save["proficient"] === true);
+    shield.dataset["proficient"] = String(save.proficient === true);
     shield.setAttribute("role", "img");
     shield.setAttribute(
       "aria-label",
       t("{0} — saving throw: {1}", [
         t(abilityNames[ability]!),
-        t(save["proficient"] ? "Proficient" : "Untrained"),
+        t(save.proficient ? "Proficient" : "Untrained"),
       ]),
     );
-    shield.append(uiIcon(save["proficient"] ? "shield-filled" : "shield"));
+    shield.append(uiIcon(save.proficient ? "shield-filled" : "shield"));
     root.append(
       styled(
         "section",
@@ -706,13 +709,13 @@ function combatAbilities(view: SheetView): HTMLElement {
         el("small", ability),
         el(
           "strong",
-          savedRule(view.projection, signed(score["mod"]), "abilities." + ability + ".mod"),
+          savedRule(view.projection, signed(score.mod), "abilities." + ability + ".mod"),
         ),
         styled(
           "span",
           "dsc-save",
           shield,
-          savedRule(view.projection, signed(save["total"]), "saves." + ability + ".total"),
+          savedRule(view.projection, signed(save.total), "saves." + ability + ".total"),
           ...present(rollTag(view.projection, view.locale, save, "save", { ability })),
         ),
       ),
@@ -723,18 +726,18 @@ function combatAbilities(view: SheetView): HTMLElement {
 
 // Reach for melee attacks and normal / long range for ranged and thrown ones,
 // in the ruleset's distance unit; a thrown melee weapon shows both.
-function attackRange(view: SheetView, weapon: Record<string, unknown>, path: string): HTMLElement {
+function attackRange(view: SheetView, weapon: Attack, path: string): HTMLElement {
   const t = translator(view.locale),
-    distance = object(weapon["range"]),
+    distance = object(weapon.range),
     cell = el("td");
   const value = (shown: string, key: string): HTMLElement => {
     const unit = view.projection?.explanations[path + "." + key]?.unit;
     return savedRule(view.projection, unit ? shown + " " + unit : shown, path + "." + key);
   };
-  if (typeof weapon["reach"] === "number") cell.append(value(String(weapon["reach"]), "reach"));
-  if (typeof distance["normal"] === "number") {
-    const range = value(`${human(distance["normal"])} / ${human(distance["long"])}`, "range"),
-      thrown = distance["thrown"] === true;
+  if (typeof weapon.reach === "number") cell.append(value(String(weapon.reach), "reach"));
+  if (typeof distance.normal === "number") {
+    const range = value(`${human(distance.normal)} / ${human(distance.long)}`, "range"),
+      thrown = distance.thrown === true;
     if (cell.childElementCount) cell.append(el("small", thrown ? t("Thrown") + " " : "", range));
     else cell.append(range, ...(thrown ? [el("small", t("Thrown"))] : []));
   }
@@ -746,10 +749,9 @@ function attackRange(view: SheetView, weapon: Record<string, unknown>, path: str
 function attackTable(view: SheetView): HTMLElement {
   const t = translator(view.locale),
     root = panel(t("Attacks")),
-    weapons = rows(view.projection?.sheet["weapons"]),
+    weapons = rows(view.projection?.sheet.weapons),
     ranged = weapons.some(
-      (weapon) =>
-        typeof weapon["reach"] === "number" || object(weapon["range"])["normal"] !== undefined,
+      (weapon) => typeof weapon.reach === "number" || object(weapon.range).normal !== undefined,
     );
   root.classList.add("dsc-attacks");
   if (!weapons.length) {
@@ -760,40 +762,40 @@ function attackTable(view: SheetView): HTMLElement {
   weapons.forEach((weapon, index) => {
     // An unarmed strike comes from the ruleset and has no weapon record.
     const path = "weapons." + index,
-      ref = text(weapon["ref"]),
+      ref = text(weapon.ref),
       reference = ref ? { kind: "weapon", id: ref } : undefined,
-      item = view.input.play.inventory.find((entry) => entry.id === weapon["itemId"]);
+      item = view.input.play.inventory.find((entry) => entry.id === weapon.itemId);
     const damage = el(
       "td",
-      savedRule(view.projection, human(weapon["damage"]), path + ".damage"),
+      savedRule(view.projection, human(weapon.damage), path + ".damage"),
       " ",
-      styled("span", "dsc-muted", t(label(text(weapon["damageType"])))),
+      styled("span", "dsc-muted", t(label(weapon.damageType))),
     );
-    if (weapon["versatileDamage"])
+    if (weapon.versatileDamage)
       damage.append(
         el(
           "small",
           t("Versatile damage") + ": ",
-          savedRule(view.projection, human(weapon["versatileDamage"]), path + ".versatileDamage"),
+          savedRule(view.projection, human(weapon.versatileDamage), path + ".versatileDamage"),
         ),
       );
-    for (const extra of rows(weapon["extraDamage"]))
+    for (const extra of rows(weapon.extraDamage))
       damage.append(
         el(
           "small",
-          "+" + text(extra["damage"]) + " " + t(label(text(extra["damageType"]))),
-          ...(extra["when"] ? [" ", text(extra["when"])] : []),
+          "+" + extra.damage + " " + t(label(extra.damageType)),
+          ...(extra.when ? [" ", extra.when] : []),
         ),
       );
     const mastery = el("td");
-    if (weapon["mastery"]) {
+    if (weapon.mastery) {
       const tag = styled(
         "span",
         "dsc-tag",
-        savedRule(view.projection, t(label(text(weapon["mastery"]))), undefined, reference),
+        savedRule(view.projection, t(label(weapon.mastery)), undefined, reference),
       );
-      tag.dataset["active"] = String(weapon["masteryActive"] === true);
-      tag.title = t(weapon["masteryActive"] === true ? "Active" : "Inactive");
+      tag.dataset["active"] = String(weapon.masteryActive === true);
+      tag.title = t(weapon.masteryActive === true ? "Active" : "Inactive");
       mastery.append(tag);
     }
     body.append(
@@ -801,29 +803,24 @@ function attackTable(view: SheetView): HTMLElement {
         "tr",
         el(
           "th",
-          savedRule(
-            view.projection,
-            text(weapon["name"], ref),
-            undefined,
-            reference ?? featureReference(weapon),
-          ),
+          savedRule(view.projection, weapon.name, undefined, reference ?? featureReference(weapon)),
           ...(item && item.quantity > 1 ? [el("small", " ×" + item.quantity)] : []),
           ...gearNote(view, item),
-          ...(typeof weapon["criticalRange"] === "number"
-            ? [styled("small", "dsc-crit", t("Crit {0}–20", [weapon["criticalRange"]]))]
+          ...(typeof weapon.criticalRange === "number"
+            ? [styled("small", "dsc-crit", t("Crit {0}–20", [weapon.criticalRange]))]
             : []),
         ),
         styled(
           "td",
           "dsc-hit",
-          savedRule(view.projection, signed(weapon["attackBonus"]), path + ".attackBonus"),
+          savedRule(view.projection, signed(weapon.attackBonus), path + ".attackBonus"),
           ...present(
             rollTag(
               view.projection,
               view.locale,
               {
-                advantage: view.projection?.sheet["attackAdvantage"],
-                disadvantage: view.projection?.sheet["attackDisadvantage"],
+                advantage: view.projection?.sheet.attackAdvantage,
+                disadvantage: view.projection?.sheet.attackDisadvantage,
               },
               "attack",
             ),
@@ -848,20 +845,19 @@ function attackTable(view: SheetView): HTMLElement {
 }
 
 // A feature attack (Psychic Blade) links to the feature that creates it.
-function featureReference(weapon: Record<string, unknown>): Reference | undefined {
-  const source = object(weapon["source"]);
-  return weapon["featureAttack"] && text(source["id"])
-    ? { kind: text(source["type"]), id: text(source["id"]) }
+function featureReference(weapon: Attack): Reference | undefined {
+  const source = object(weapon.source);
+  return weapon.featureAttack && text(source.id)
+    ? { kind: text(source.type), id: text(source.id) }
     : undefined;
 }
 
 // "Paladin 2", "Oath of Devotion", "Human": where a feature comes from.
-function featureSource(view: SheetView, value: unknown): string {
-  const source = object(value),
-    id = text(source["id"]),
-    name = id ? recordName(view, text(source["type"]), id) : "";
-  return [name === id ? label(id) : name, human(source["level"] ?? "")]
-    .filter((part) => part && part !== "—")
+function featureSource(view: SheetView, source: Source): string {
+  const id = source.id ?? "",
+    name = id ? recordName(view, source.type, id) : "";
+  return [name === id ? label(id) : name, source.level === undefined ? "" : String(source.level)]
+    .filter(Boolean)
     .join(" ");
 }
 
@@ -892,15 +888,15 @@ function features(view: SheetView): HTMLElement {
       ...(excerpt ? [el("p", plainDescription(excerpt))] : []),
     );
   };
-  for (const feature of rows(sheet["features"])) {
-    const id = String(feature["id"]),
-      count = Number(feature["count"] ?? 1);
+  for (const feature of rows(sheet.features)) {
+    const id = feature.id,
+      count = feature.count ?? 1;
     grid.append(
       entry(
-        text(feature["name"], id) + (count > 1 ? " × " + count : ""),
+        text(feature.name, id) + (count > 1 ? " × " + count : ""),
         // A chosen subclass fills its class's slot row with kind "subclass".
-        { kind: text(feature["kind"]) || "feature", id },
-        featureSource(view, feature["source"]),
+        { kind: text(feature.kind) || "feature", id },
+        featureSource(view, feature.source),
       ),
     );
   }
@@ -921,15 +917,11 @@ function features(view: SheetView): HTMLElement {
         ),
       ),
     );
-  for (const feat of rows(sheet["feats"])) {
-    const id = String(feat["id"]),
-      count = Number(feat["count"] ?? 1);
+  for (const feat of rows(sheet.feats)) {
+    const id = feat.id,
+      count = feat.count;
     grid.append(
-      entry(
-        text(feat["name"], id) + (count > 1 ? " × " + count : ""),
-        { kind: "feat", id },
-        t("Feat"),
-      ),
+      entry(feat.name + (count > 1 ? " × " + count : ""), { kind: "feat", id }, t("Feat")),
     );
   }
   root.append(grid.children.length ? grid : el("p", t("None recorded")));
@@ -980,7 +972,7 @@ function training(view: SheetView): HTMLElement {
             ])
           : [none("None recorded")]),
       );
-  const senses = Object.entries(object(sheet["senses"]));
+  const senses = Object.entries(object(sheet.senses));
   row(
     t("Senses"),
     ...(senses.length
@@ -998,7 +990,7 @@ function training(view: SheetView): HTMLElement {
         ])
       : [none("No additional senses.")]),
   );
-  if (Object.hasOwn(object(sheet["derived"]), "size"))
+  if (Object.hasOwn(object(sheet.derived), "size"))
     row(t("Size"), sizeDetails(view)).classList.add("dsc-size");
   for (const key of ["resistances", "damageImmunities", "conditionImmunities"] as const) {
     const value = defenseNames(sheet[key], view.locale);
@@ -1008,10 +1000,10 @@ function training(view: SheetView): HTMLElement {
     disadvantages = advantageNames(view.projection, view.locale, "disadvantage");
   if (advantages.length) row(t("Advantage"), advantages.join("; "));
   if (disadvantages.length) row(t("Disadvantage"), disadvantages.join("; "));
-  if (Number(sheet["concentrationSaveBonus"] ?? 0) !== 0)
+  if ((sheet.concentrationSaveBonus ?? 0) !== 0)
     row(
       t("Concentration"),
-      savedRule(view.projection, signed(sheet["concentrationSaveBonus"]), "concentrationSaveBonus"),
+      savedRule(view.projection, signed(sheet.concentrationSaveBonus), "concentrationSaveBonus"),
     );
   root.append(list);
   return root;
@@ -1047,7 +1039,7 @@ export function compactSheet(
 ): HTMLElement {
   if (combat) {
     const attacks = attackTable(view),
-      casters = rows(object(view.projection?.sheet["spellcasting"])["perClass"]);
+      casters = rows(object(view.projection?.sheet.spellcasting).perClass);
     if (casters.length)
       attacks.append(
         styled(
@@ -1110,14 +1102,14 @@ export function compactSpellBar(view: SheetView, prepare?: () => void): HTMLElem
   // Each caster leads with its class, ability and when it may change its
   // prepared spells; save DC and spell attack read like AC: big numbers.
   // Several casters name their class on every value.
-  const casters = rows(object(sheet["spellcasting"])["perClass"]),
+  const casters = rows(object(sheet.spellcasting).perClass),
     prepared: HTMLElement[] = [];
   casters.forEach((caster, index) => {
     const source = casterSource(view, caster),
       path = "spellcasting.perClass." + index,
       named = (name: string): string => (casters.length > 1 ? source + " · " + t(name) : t(name)),
-      who = t("{0} · {1}", [source, t(abilityNames[text(caster["ability"])] ?? "")]),
-      timing = preparationTiming(caster["preparation"], view.locale);
+      who = t("{0} · {1}", [source, t(abilityNames[caster.ability] ?? "")]),
+      timing = preparationTiming(caster.preparation, view.locale);
     values.append(
       styled(
         "div",
@@ -1126,13 +1118,13 @@ export function compactSpellBar(view: SheetView, prepare?: () => void): HTMLElem
         ...(timing ? [styled("span", "dsc-muted", timing)] : []),
       ),
     );
-    if (typeof caster["preparedCount"] === "number" && typeof caster["preparedLimit"] === "number")
+    if (typeof caster.preparedCount === "number" && typeof caster.preparedLimit === "number")
       prepared.push(
         cell(
           named("Prepared"),
           savedRule(
             view.projection,
-            caster["preparedCount"] + " / " + caster["preparedLimit"],
+            caster.preparedCount + " / " + caster.preparedLimit,
             path + ".preparedLimit",
           ),
           "prepared",
@@ -1140,21 +1132,21 @@ export function compactSpellBar(view: SheetView, prepare?: () => void): HTMLElem
       );
     const dc = cell(
         named("Save DC"),
-        savedRule(view.projection, human(caster["saveDC"]), path + ".saveDC"),
+        savedRule(view.projection, human(caster.saveDC), path + ".saveDC"),
         "saveDC",
       ),
       attack = cell(
         named("Attack"),
-        savedRule(view.projection, signed(caster["spellAttack"]), path + ".spellAttack"),
+        savedRule(view.projection, signed(caster.spellAttack), path + ".spellAttack"),
         "spellAttack",
       );
     values.append(dc, attack);
   });
-  for (const resource of rows(sheet["resources"]).filter((row) => row["kind"] === "slot")) {
-    const key = String(resource["key"]),
-      maximum = Math.max(0, Number(resource["max"] ?? 0)),
+  for (const resource of rows(sheet.resources).filter((row) => row.kind === "slot")) {
+    const key = resource.key,
+      maximum = Math.max(0, resource.max),
       spent = Math.min(maximum, Math.max(0, view.input.play.resourceUses[key] ?? 0)),
-      name = text(resource["name"], key);
+      name = resource.name;
     const slots = styled(
       "div",
       "dsc-cell",
@@ -1186,7 +1178,7 @@ export function compactSpellBar(view: SheetView, prepare?: () => void): HTMLElem
 
 function equipmentBar(view: SheetView): HTMLElement {
   const t = translator(view.locale),
-    attunement = object(view.projection?.sheet["attunement"]),
+    attunement = object(view.projection?.sheet.attunement),
     root = styled("section", "dsc-bar"),
     values = styled("div", "dsc-vitals");
   root.setAttribute("aria-label", t("Equipment effects"));
@@ -1195,9 +1187,9 @@ function equipmentBar(view: SheetView): HTMLElement {
     derivedCell(view, "Armor class", "armorClass"),
     derivedCell(view, "Speed", "speed"),
   );
-  if (typeof attunement["limit"] === "number") {
-    const count = Number(attunement["count"] ?? 0),
-      limit = attunement["limit"];
+  if (typeof attunement.limit === "number") {
+    const count = attunement.count ?? 0,
+      limit = attunement.limit;
     const pips = styled("span", "dsc-pips");
     pips.setAttribute("aria-hidden", "true");
     for (let index = 0; index < limit; index++) {
@@ -1269,7 +1261,7 @@ function stowButton(
 }
 
 /** The hand guidance, for a viewer who may change hands. */
-function handFacts(view: SheetView): Record<string, unknown> {
+function handFacts(view: SheetView): Partial<HandsGuidance> {
   return view.canEditHands ? view.hands : {};
 }
 
@@ -1298,7 +1290,7 @@ function putOn(view: SheetView, { item, place }: WearOption): void | Promise<voi
   )
     return;
   if (view.canEditPlacement) {
-    const places = strings(object(view.equipment[item.id])["bodyPlacements"]),
+    const places = strings(object(view.equipment[item.id]).bodyPlacements),
       spot = places.includes(place) ? place : places[0];
     if (spot) assignBodyPlacement(item, spot, view.equipment);
   }
@@ -1627,9 +1619,9 @@ function backpackSummary(view: SheetView, open: (container?: string) => void): H
 // The coins' total worth, converted by the Engine from the ruleset's coin values.
 function currencyWorth(view: SheetView): HTMLElement[] {
   const t = translator(view.locale),
-    worth = object(view.projection?.sheet["currencyWorth"]),
-    value = worth["value"],
-    coin = text(worth["coin"]);
+    worth = object(view.projection?.sheet.currencyWorth),
+    value = worth.value,
+    coin = text(worth.coin);
   if (typeof value !== "number" || !coin) return [];
   const amount = new Intl.NumberFormat(view.locale, {
     minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
@@ -1757,7 +1749,7 @@ function placementPicker(view: SheetView, place: string): HTMLElement {
     (item) =>
       item.quantity > 0 &&
       item.bodyPlacement !== place &&
-      strings(object(view.equipment[item.id])["bodyPlacements"]).includes(place),
+      strings(object(view.equipment[item.id]).bodyPlacements).includes(place),
   );
   for (const item of candidates)
     root.append(
@@ -1778,7 +1770,7 @@ function placementPicker(view: SheetView, place: string): HTMLElement {
           view.change();
           view.refresh();
         },
-        object(view.equipment[item.id])["canEquip"] !== true,
+        object(view.equipment[item.id]).canEquip !== true,
         "placement/choose/" + item.id,
       ),
     );
@@ -1797,14 +1789,14 @@ export function restWindow(
 ): HTMLElement {
   const t = translator(view.locale),
     root = styled("div", "dsc-rest-window"),
-    returns = (resource: Record<string, unknown>, ...on: string[]): boolean =>
-      rows(resource["recharge"]).some((row) => on.includes(text(row["on"]))),
+    returns = (resource: Resource, ...on: string[]): boolean =>
+      resource.recharge.some((row) => on.includes(row.on)),
     list = styled("ul", "dsc-rest-list"),
     dawn = styled("ul", "dsc-rest-list");
   for (const resource of playResources(view.projection)) {
-    const key = String(resource["key"]),
-      name = text(resource["name"], key),
-      maximum = Math.max(0, Number(resource["max"] ?? 0)),
+    const key = resource.key,
+      name = resource.name,
+      maximum = Math.max(0, resource.max),
       spent = Math.min(maximum, Math.max(0, view.input.play.resourceUses[key] ?? 0)),
       atDawn = returns(resource, "dawn"),
       resting = returns(resource, "shortOrLong", "short", ...(kind === "long" ? ["long"] : []));

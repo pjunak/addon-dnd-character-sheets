@@ -4,33 +4,22 @@
 // the sheet names what was picked.
 import type { Item, Option } from "./character-model.js";
 import type { SheetView } from "./character-sheet.js";
-import { object, text } from "./character-client.js";
 import { translator } from "./character-locale.js";
 import { recordName } from "./character-sheet.js";
 import { field, label, select, styled } from "./character-ui.js";
 
 type GearView = Pick<SheetView, "locale" | "equipment" | "catalogs" | "projection">;
 
-const options = (value: unknown): Option[] =>
-  (Array.isArray(value) ? value : [])
-    .map((option) => object(option))
-    .filter((option) => text(option["id"]))
-    .map((option) => ({
-      id: text(option["id"]),
-      label: text(option["label"], text(option["id"])),
-    }));
-
 /** The kinds, base records and bonuses the Engine offers for an inventory entry. */
 export function gearOptions(
   view: Pick<SheetView, "equipment">,
   item: Item,
 ): { variants: Option[]; bases: Option[]; bonuses: number[] } {
-  const guidance = object(view.equipment[item.id]),
-    bonuses = Array.isArray(guidance["bonuses"]) ? guidance["bonuses"] : [];
+  const guidance = view.equipment[item.id];
   return {
-    variants: options(guidance["variants"]),
-    bases: options(guidance["baseItems"]),
-    bonuses: bonuses.filter((bonus): bonus is number => typeof bonus === "number"),
+    variants: guidance?.variants ?? [],
+    bases: guidance?.baseItems ?? [],
+    bonuses: guidance?.bonuses ?? [],
   };
 }
 

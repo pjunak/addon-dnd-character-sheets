@@ -8,7 +8,7 @@ import {
 } from "#web/character-sheet";
 import { grantedConditions } from "#web/character-conditions";
 import type { CatalogRecord } from "#web/character-client";
-import type { Evidence, Projection, Sheet } from "#web/character-model";
+import type { Evidence, Projection, Resource, Sheet, Source } from "#web/character-model";
 import { partial } from "./support/helpers.mts";
 import "./support/translations.mts";
 
@@ -18,12 +18,13 @@ const projection = (sheet: Record<string, unknown>, evidence: Evidence[] = []): 
   evidence,
   issues: [],
 });
-const card = (id: string, name: string) => ({
+const card = (id: string, name: string): Source => ({
   type: "item",
   id,
   name,
   ref: { kind: "magic-item", id: name.toLowerCase().replaceAll(" ", "-") },
 });
+const uses = (name: string, source: Source): Resource => partial<Resource>({ name, source });
 
 void test("advantages name the features and items that give them", () => {
   const saved = projection({
@@ -39,8 +40,14 @@ void test("advantages name the features and items that give them", () => {
         source: card("inv-3", "Balanced Emotions"),
       },
       { on: "attack", name: "Poisoned", source: { type: "condition", id: "poisoned" } },
-      { on: "check", skills: ["stealth"], mode: "disadvantage", name: "Chain Mail" },
-      { on: "concentration" },
+      {
+        on: "check",
+        skills: ["stealth"],
+        mode: "disadvantage",
+        name: "Chain Mail",
+        source: { type: "armor", id: "chain-mail" },
+      },
+      { on: "concentration", name: "", source: { type: "feat", id: "war-caster" } },
     ],
   });
   assert.deepEqual(advantageNames(saved, "en"), [
@@ -80,33 +87,23 @@ void test("item uses name their item, unless the use already carries its name", 
     },
   ];
   assert.equal(
-    resourceSource({ name: "Uses", source: card("inv-1", "Good Fortune") }, "en", evidence),
+    resourceSource(uses("Uses", card("inv-1", "Good Fortune")), "en", evidence),
     "Good Fortune",
   );
-  assert.equal(
-    resourceSource({ name: "Divine Guidance", source: card("inv-2", "Divine Guidance") }, "en"),
-    "",
-  );
+  assert.equal(resourceSource(uses("Divine Guidance", card("inv-2", "Divine Guidance")), "en"), "");
   assert.equal(
     resourceSource(
-      {
-        name: "Misty Step",
-        source: {
-          type: "feat",
-          id: "fey-touched",
-          name: "Fey Touched",
-          acquisition: { id: "asi:4", classId: "wizard", level: 4 },
-        },
-      },
+      uses("Misty Step", {
+        type: "feat",
+        id: "fey-touched",
+        name: "Fey Touched",
+        acquisition: { id: "asi:4", name: "", classId: "wizard", level: 4 },
+      }),
       "cs",
     ),
     "Fey Touched · Wizard · Úroveň 4",
   );
-  assert.equal(
-    resourceSource({ name: "Rage", source: { type: "class", id: "barbarian" } }, "en"),
-    "",
-  );
-  assert.equal(resourceSource({ name: "Rage" }, "en"), "");
+  assert.equal(resourceSource(uses("Rage", { type: "class", id: "barbarian" }), "en"), "");
 });
 
 void test("item conditions read their level and items and are kept apart from authored ones", () => {
@@ -122,7 +119,15 @@ void test("item conditions read their level and items and are kept apart from au
         status: "active",
         sources: [card("inv-1", "Luna"), card("inv-2", "Good Fortune"), card("inv-3", "Luna")],
       },
-      { id: "warded", labelKey: "Charmed", granted: true, status: "immune", sources: [] },
+      {
+        id: "warded",
+        labelKey: "Charmed",
+        level: 1,
+        summary: "",
+        granted: true,
+        status: "immune",
+        sources: [],
+      },
     ],
   });
   assert.deepEqual(grantedConditions(saved, "en"), [

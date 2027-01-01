@@ -94,9 +94,9 @@ export function grantForm(
         effect.target.startsWith("ability") || effect.target === "savingThrow"
           ? [...abilities]
           : effect.target === "proficiency"
-            ? [...abilities, ...Object.keys(object(evaluation?.sheet["skills"]))]
+            ? [...abilities, ...Object.keys(object(evaluation?.sheet.skills))]
             : effect.target === "resourceMax"
-              ? rows(evaluation?.sheet["resources"]).map((row) => String(row["key"]))
+              ? rows(evaluation?.sheet.resources).map((row) => row.key)
               : effect.target === "sense"
                 ? ["darkvision", "blindsight", "tremorsense", "truesight"]
                 : [];

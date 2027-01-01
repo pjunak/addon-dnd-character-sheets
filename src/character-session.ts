@@ -604,7 +604,7 @@ export class CharacterSession {
           s.saveIssues = blockers.map(issueWording);
           s.ruleNotes = blockers.map((issue) => ({
             message: issueWording(issue),
-            target: String(issue["target"]),
+            target: issue.target,
           }));
           if (byRules && request.operation !== "adopt-rules") {
             refused.add(request.operation!);

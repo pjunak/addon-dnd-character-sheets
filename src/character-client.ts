@@ -9,12 +9,18 @@ import {
 
 export const abilities = ["STR", "DEX", "CON", "INT", "WIS", "CHA"] as const;
 export const newId = (): string => crypto.randomUUID();
-export const object = (value: unknown): Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-export const rows = (value: unknown): Record<string, unknown>[] =>
-  Array.isArray(value) ? value.map(object) : [];
+/** The fields of a value that may be absent. Typed values keep their type. */
+export function object<T extends object>(value: T | null | undefined): Partial<T>;
+export function object(value: unknown): Record<string, unknown>;
+export function object(value: unknown): object {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+/** The rows of a list that may be absent. Typed lists keep their type. */
+export function rows<T extends object>(value: readonly T[] | null | undefined): T[];
+export function rows(value: unknown): Record<string, unknown>[];
+export function rows(value: unknown): object[] {
+  return Array.isArray(value) ? value.map(object) : [];
+}
 export const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 export const text = (value: unknown, fallback = ""): string =>

@@ -1,4 +1,4 @@
-import type { Evidence, Inputs, Projection, Result } from "./character-model.js";
+import type { Caster, Evidence, Inputs, Projection, Result, Source } from "./character-model.js";
 import { object, rows, text, type CatalogRecord, catalogRecord } from "./character-client.js";
 import { inventoryOwnsKey } from "./character-inventory.js";
 import { translator } from "./character-locale.js";
@@ -20,22 +20,19 @@ import { rulesTarget } from "./character-rule-notes.js";
 
 /** A grant's source by its record name from `evidence`, with who acquired it. */
 export function spellSourceLabel(
-  sourceValue: unknown,
+  source: Source,
   locale = "en",
   evidence: readonly Evidence[] = [],
 ): string {
-  const source = object(sourceValue),
-    acquired = object(source["acquisition"]),
+  const acquired = source.acquisition,
     t = translator(locale);
   const named = evidence.find(
-    (row) => row.reference.kind === source["type"] && row.reference.id === source["id"],
+    (row) => row.reference.kind === source.type && row.reference.id === source.id,
   )?.name;
-  const name = text(source["name"], named ?? label(text(source["id"] ?? source["type"])));
-  if (!acquired["id"]) return name;
-  const owner = acquired["classId"]
-    ? t(label(text(acquired["classId"])))
-    : text(acquired["name"] ?? acquired["id"]);
-  return [name, owner, t("Level {0}", [acquired["level"]])].join(" · ");
+  const name = source.name ?? named ?? label(source.id ?? source.type);
+  if (!acquired?.id) return name;
+  const owner = acquired.classId ? t(label(acquired.classId)) : acquired.name;
+  return [name, owner, t("Level {0}", [acquired.level])].join(" · ");
 }
 
 /**
@@ -45,25 +42,25 @@ export function spellSourceLabel(
  */
 export function spellbookHeading(
   className: string,
-  caster: Record<string, unknown>,
+  caster: Partial<Caster>,
   locale = "en",
   evidence: readonly Evidence[] = [],
 ): string {
   const t = translator(locale),
-    bonus = Number(caster["spellbookBonus"] ?? 0),
-    sources = rows(caster["spellbookBonusSources"]),
+    bonus = caster.spellbookBonus ?? 0,
+    sources = rows(caster.spellbookBonusSources),
     parts = [
       t("{0} spellbook · {1} gained from levels", [
         className,
-        Number(caster["spellbookKnown"] ?? 0) - bonus,
+        (caster.spellbookKnown ?? 0) - bonus,
       ]),
     ];
   for (const row of sources) {
-    const name = spellSourceLabel(row["source"], locale, evidence);
+    const name = spellSourceLabel(row.source, locale, evidence);
     parts.push(
-      row["school"]
-        ? t("{0} {1} spells gained from {2}", [row["count"], row["school"], name])
-        : t("{0} gained from {1}", [row["count"], name]),
+      row.school
+        ? t("{0} {1} spells gained from {2}", [row.count, row.school, name])
+        : t("{0} gained from {1}", [row.count, name]),
     );
   }
   return parts.join(" · ");
@@ -71,15 +68,15 @@ export function spellbookHeading(
 
 /** "Level 1 · 3 / 4" for a slot resource; without a level, its own name. */
 export function slotLabel(
-  resource: Record<string, unknown>,
+  resource: { key: string; name: string; level?: number | null },
   remaining: unknown,
   maximum: unknown,
   locale = "en",
 ): string {
   const t = translator(locale);
-  return typeof resource["level"] === "number"
-    ? t("Level {0} · {1} / {2}", [resource["level"], remaining, maximum])
-    : t("{0} · {1}/{2}", [text(resource["name"], text(resource["key"])), remaining, maximum]);
+  return typeof resource.level === "number"
+    ? t("Level {0} · {1} / {2}", [resource.level, remaining, maximum])
+    : t("{0} · {1}/{2}", [resource.name, remaining, maximum]);
 }
 
 // Every spell surface uses the same two native controls, enhanced by the host.
@@ -258,17 +255,17 @@ export function unassignedSpellState(
   if (!evaluation) return [];
   const t = translator(locale),
     panels: HTMLElement[] = [];
-  const groups: [Record<string, unknown>, Record<string, unknown>[]][] = [
-    [input.build.spells.grantChoices, rows(evaluation.spellOptions["pendingChoices"])],
-    [input.build.spells.castingAbilities, rows(evaluation.spellOptions["castingAbilityChoices"])],
-    [input.play.resourceUses, rows(evaluation.sheet["resources"])],
-    [input.play.activeFeatures, rows(evaluation.sheet["activations"])],
+  const groups: [Record<string, unknown>, { key: string }[]][] = [
+    [input.build.spells.grantChoices, evaluation.spellOptions.pendingChoices],
+    [input.build.spells.castingAbilities, evaluation.spellOptions.castingAbilityChoices],
+    [input.play.resourceUses, rows(evaluation.sheet.resources)],
+    [input.play.activeFeatures, rows(evaluation.sheet.activations)],
   ];
   for (const [saved, descriptors] of groups)
     for (const [key, value] of Object.entries(saved)) {
       // An unequipped item keeps its toggles and picks for when it is active again.
       if (
-        descriptors.some((row) => row["key"] === key) ||
+        descriptors.some((row) => row.key === key) ||
         inventoryOwnsKey(input, key) ||
         (Array.isArray(value) && !value.length) ||
         value === 0 ||
@@ -296,22 +293,22 @@ export function grantedSpellsRead(
   projection: Projection | undefined,
   locale: string,
 ): HTMLElement | undefined {
-  const grants = rows(object(projection?.sheet["spellcasting"])["granted"]),
+  const grants = rows(object(projection?.sheet.spellcasting).granted),
     t = translator(locale);
   if (!grants.length) return;
   const root = rulesTarget(panel(t("Granted spells")), "spells");
   for (const grant of grants) {
-    const name = String(grant["name"] ?? grant["ref"]),
+    const name = grant.name,
       row = el(
         "p",
-        savedSpellRule(projection, String(grant["ref"]), name),
+        savedSpellRule(projection, grant.ref, name),
         " · ",
-        spellSourceLabel(grant["source"], locale, projection?.evidence),
+        spellSourceLabel(grant.source, locale, projection?.evidence),
         " · ",
-        human(grant["castingAbility"]),
+        human(grant.castingAbility),
       );
     row.dataset["spellName"] = name;
-    row.dataset["spellLevel"] = text(grant["level"]);
+    row.dataset["spellLevel"] = text(grant.level);
     root.append(row);
   }
   return root;

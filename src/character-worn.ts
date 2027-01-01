@@ -1,8 +1,8 @@
 // What the Equipment tab's worn list shows and offers. Which item fits a hand,
 // a slot or a body place comes from the Engine's guidance; this arranges it.
-import type { Hand, Item, Play, Projection } from "./character-model.js";
+import type { Hand, HandsGuidance, Item, Play, Projection } from "./character-model.js";
 import { object, rows, strings } from "./character-client.js";
-import { equipmentSlot, type EquipmentGuidance } from "./character-inventory.js";
+import { equipmentSlot, type EquipmentFacts } from "./character-inventory.js";
 
 /** Body places in the order the worn list and the figure show them. */
 export const bodyPlaces = [
@@ -53,11 +53,7 @@ const inBackpack = (item: Item): boolean => item.quantity > 0 && item.location !
  * one under its body place, a shield outside the hands under "shield" and the
  * rest under "other". Each item appears once.
  */
-export function wornRows(
-  play: Play,
-  guidance: EquipmentGuidance,
-  projection?: Projection,
-): WornRow[] {
+export function wornRows(play: Play, guidance: EquipmentFacts, projection?: Projection): WornRow[] {
   const main = held(play, "main"),
     off = held(play, "off"),
     rest = play.inventory.filter(
@@ -95,12 +91,12 @@ export function wornRows(
  * Whether attunement is this item's to show: it is attuned, or the Engine
  * would let it be once worn or says what stands in the way.
  */
-export function usesAttunement(item: Item, guidance: EquipmentGuidance): boolean {
+export function usesAttunement(item: Item, guidance: EquipmentFacts): boolean {
   const facts = object(guidance[item.id]);
   return (
     item.attuned ||
-    facts["canAttune"] === true ||
-    ["build", "capacity", "duplicate", "prerequisite"].includes(String(facts["attuneReason"]))
+    facts.canAttune === true ||
+    ["build", "capacity", "duplicate", "prerequisite"].includes(String(facts.attuneReason))
   );
 }
 
@@ -113,8 +109,8 @@ export function usesAttunement(item: Item, guidance: EquipmentGuidance): boolean
 export function wearTarget(
   item: Item,
   play: Play,
-  guidance: EquipmentGuidance,
-  hands: Record<string, unknown>,
+  guidance: EquipmentFacts,
+  hands: Partial<HandsGuidance>,
   projection?: Projection,
 ): WearOption | undefined {
   if (!inBackpack(item)) return undefined;
@@ -123,10 +119,10 @@ export function wearTarget(
     worn = (place: string): WearOption => ({
       item,
       place,
-      allowed: facts["canEquip"] === true,
-      reason: facts["equipReason"],
+      allowed: facts.canEquip === true,
+      reason: facts.equipReason,
     });
-  const option = rows(hands["options"]).find((row) => row["itemId"] === item.id);
+  const option = rows(hands.options).find((row) => row.itemId === item.id);
   if (option) {
     const order: Hand[] = slot === "shield" ? ["off", "main"] : ["main", "off"],
       can = (hand: Hand): boolean =>
@@ -137,10 +133,10 @@ export function wearTarget(
     if (hand) return { item, place: hand, allowed: true };
     // No hand can take it now. That is worth a line only with a reason to give;
     // an off-hand item set aside by a two-handed grip returns by itself.
-    return facts["equipReason"] ? { ...worn(order[0]!), allowed: false } : undefined;
+    return facts.equipReason ? { ...worn(order[0]!), allowed: false } : undefined;
   }
   if (slot !== "worn") return worn(slot);
-  const place = strings(facts["bodyPlacements"])[0];
+  const place = strings(facts.bodyPlacements)[0];
   if (place) return worn(place);
   return usesAttunement(item, guidance) ? worn("other") : undefined;
 }
@@ -149,17 +145,17 @@ export function wearTarget(
 export function placeOptions(
   place: string,
   play: Play,
-  guidance: EquipmentGuidance,
-  hands: Record<string, unknown>,
+  guidance: EquipmentFacts,
+  hands: Partial<HandsGuidance>,
   projection?: Projection,
 ): WearOption[] {
   if (isHand(place)) {
     if (place === "off" && play.hands?.grip === "two") return [];
     const other = play.hands?.[place === "main" ? "off" : "main"],
       usable = new Set(
-        rows(hands["options"])
+        rows(hands.options)
           .filter((row) => row[place === "main" ? "canMain" : "canOff"] === true)
-          .map((row) => row["itemId"]),
+          .map((row) => row.itemId),
       );
     return play.inventory
       .filter((item) => usable.has(item.id) && item.id !== other && item !== held(play, place))
@@ -171,21 +167,21 @@ export function placeOptions(
         inBackpack(item) &&
         (place === "armor" || place === "shield"
           ? equipmentSlot(item, guidance, projection) === place
-          : strings(object(guidance[item.id])["bodyPlacements"]).includes(place)),
+          : strings(object(guidance[item.id]).bodyPlacements).includes(place)),
     )
     .map((item) => ({
       item,
       place,
-      allowed: object(guidance[item.id])["canEquip"] === true,
-      reason: object(guidance[item.id])["equipReason"],
+      allowed: object(guidance[item.id]).canEquip === true,
+      reason: object(guidance[item.id]).equipReason,
     }));
 }
 
 /** Everything in the backpack that can be worn or held, with where it would go. */
 export function wearOptions(
   play: Play,
-  guidance: EquipmentGuidance,
-  hands: Record<string, unknown>,
+  guidance: EquipmentFacts,
+  hands: Partial<HandsGuidance>,
   projection?: Projection,
 ): WearOption[] {
   return play.inventory.flatMap(

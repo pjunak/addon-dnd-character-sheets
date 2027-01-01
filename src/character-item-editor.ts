@@ -96,7 +96,7 @@ export function attuneControl(
   control.setAttribute("aria-label", t("Attune {0}", [item.name]));
   control.setAttribute("aria-pressed", String(item.attuned));
   const reason = equipmentReason(
-    item.attuned ? eligibility["attuneReason"] : choice.reason,
+    item.attuned ? eligibility.attuneReason : choice.reason,
     view.locale,
   );
   if (reason) {
@@ -114,7 +114,7 @@ export function locationSelect(view: SheetView, item: Item): HTMLSelectElement {
     ["equipped", "carried", "stored"].map((id) => ({
       id,
       label: t(label(id)),
-      disabled: id === "equipped" && eligibility["canEquip"] !== true,
+      disabled: id === "equipped" && eligibility.canEquip !== true,
     })),
     (value) => {
       if (
@@ -204,13 +204,13 @@ export function stowButton(
 // weight, take one in pounds for each unit.
 function itemWeight(view: SheetView, item: Item): HTMLElement {
   const t = translator(view.locale),
-    known = object(object(object(view.projection?.sheet["carrying"])["items"])[item.id]);
-  if (item.reference && known["custom"] === false && item.weightLb === undefined)
+    known = object(object(object(view.projection?.sheet.carrying).items)[item.id]);
+  if (item.reference && known.custom === false && item.weightLb === undefined)
     return el(
       "p",
-      t("Weight: {0} each", [weightText(known["eachLb"], view.locale)]) +
+      t("Weight: {0} each", [weightText(known.eachLb, view.locale)]) +
         (item.quantity > 1
-          ? " · " + t("{0} in total", [weightText(known["totalLb"], view.locale)])
+          ? " · " + t("{0} in total", [weightText(known.totalLb, view.locale)])
           : ""),
     );
   const control = numberInput(
@@ -296,7 +296,7 @@ export function itemTextNote(view: SheetView, item: Item): HTMLElement[] {
 /** Why an item cannot be attuned or equipped, once each. */
 export function itemReasons(view: SheetView, item: Item, attuneReason: string): HTMLElement[] {
   const t = translator(view.locale),
-    equipReason = equipmentReason(object(view.equipment[item.id])["equipReason"], view.locale);
+    equipReason = equipmentReason(object(view.equipment[item.id]).equipReason, view.locale);
   return [
     ...(attuneReason ? [el("p", t("Attunement") + ": " + attuneReason)] : []),
     ...(equipReason && equipReason !== attuneReason

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gearLabel, gearOptions } from "#web/character-magic-gear";
-import { canStackOnto } from "#web/character-inventory";
+import { canStackOnto, type EquipmentFacts } from "#web/character-inventory";
 import type { Item, Projection } from "#web/character-model";
 import { partial } from "./support/helpers.mts";
 import "./support/translations.mts";
@@ -17,7 +17,7 @@ const item = (extra: Partial<Item> = {}): Item => ({
   notes: "",
   ...extra,
 });
-const view = (equipment: Record<string, unknown>, projection?: Projection, locale = "en") => ({
+const view = (equipment: EquipmentFacts, projection?: Projection, locale = "en") => ({
   locale,
   equipment,
   catalogs: new Map(),
@@ -63,11 +63,17 @@ void test("a magic weapon names its picked base and bonus from the Engine's opti
 
 void test("an item that comes in several kinds names the picked one", () => {
   const equipment = {
-    pick: { variants: [{ id: "hill", label: "Hill Giant" }, { id: "storm" }], slot: "worn" },
+    pick: {
+      variants: [
+        { id: "hill", label: "Hill Giant" },
+        { id: "storm", label: "Storm Giant" },
+      ],
+      slot: "worn",
+    },
   };
   assert.deepEqual(gearOptions(view(equipment), item()).variants, [
     { id: "hill", label: "Hill Giant" },
-    { id: "storm", label: "storm" },
+    { id: "storm", label: "Storm Giant" },
   ]);
   assert.equal(gearLabel(view(equipment), item()), "");
   assert.equal(gearLabel(view(equipment), item({ variantId: "hill" })), "Hill Giant");

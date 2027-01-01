@@ -119,3 +119,23 @@ func TestOnlyTheCurrentStoredFormatLoads(t *testing.T) {
 		t.Fatal("an older stored format was accepted")
 	}
 }
+
+func TestListsMissingFromASavedSheetLoadEmpty(t *testing.T) {
+	body, err := os.ReadFile(filepath.Join("testdata", "sheet-state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var value map[string]any
+	if err := json.Unmarshal(body, &value); err != nil {
+		t.Fatal(err)
+	}
+	sheet := value["projection"].(map[string]any)["sheet"].(map[string]any)
+	delete(sheet["resources"].([]any)[0].(map[string]any), "recharge")
+	state, err := decodeState(raw(value))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recharge := state.Projection.Sheet.Resources[0].Recharge; recharge == nil || len(recharge) != 0 {
+		t.Fatalf("a resource saved without a recharge loaded %#v", recharge)
+	}
+}

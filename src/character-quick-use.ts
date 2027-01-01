@@ -66,13 +66,13 @@ export function quickUse(view: SheetView): HTMLElement {
     const id = row.dataset["quickUseItem"]!,
       item = view.input.play.inventory.find((item) => item.id === id),
       eligibility = object(view.quickUse[id]);
-    const reason = quickUseReason(eligibility["reason"], view.locale);
+    const reason = quickUseReason(eligibility.reason, view.locale);
     if (reason) row.append(el("p", reason));
     const controls = styled("div", "dnd-workflow-controls");
     const use = button(
       t("Use one"),
       () => view.act({ operation: "consume-item", itemId: id }),
-      !view.canPlay || eligibility["canUse"] !== true,
+      !view.canPlay || eligibility.canUse !== true,
       "quick-use/" + id + "/use",
     );
     use.setAttribute("aria-label", t("Use one: {0}", [item?.name ?? id]));

@@ -46,23 +46,23 @@ export function packWeight(
   container?: string,
 ): HTMLElement | undefined {
   const t = translator(view.locale),
-    carrying = object(view.projection?.sheet["carrying"]);
+    carrying = object(view.projection?.sheet.carrying);
   if (!Object.keys(carrying).length) return undefined;
-  const weights = object(carrying["items"]),
+  const weights = object(carrying.items),
     load = container
-      ? object(object(carrying["containers"])[container])
+      ? object(object(carrying.containers)[container])
       : {
           loadLb: members.reduce(
-            (total, item) => total + Number(object(weights[item.id])["totalLb"] ?? 0),
+            (total, item) => total + (object(weights[item.id]).totalLb ?? 0),
             0,
           ),
         },
-    pounds = Number(load["loadLb"] ?? 0),
-    capacity = Number(load["capacityLb"] ?? 0),
+    pounds = load.loadLb ?? 0,
+    capacity = load.capacityLb ?? 0,
     node = styled("span", "dsc-pack-weight");
-  if (load["stored"] === true)
+  if (load.stored === true)
     node.textContent = t("{0} · not carried", [weightText(pounds, view.locale)]);
-  else if (load["weightless"] === true) {
+  else if (load.weightless === true) {
     node.dataset["state"] = "weightless";
     node.textContent = t("{0} inside · counts as 0", [weightText(pounds, view.locale)]);
   } else if (capacity > 0) {
@@ -94,9 +94,9 @@ export function backpackDialog(
     root = styled("div", "dsc-backpack-dialog"),
     containers = view.input.play.containers ?? [],
     names = new Map(containerOptions(containers).map((option) => [option.id, option.label])),
-    carrying = object(view.projection?.sheet["carrying"]),
-    weights = object(carrying["items"]),
-    unknown = new Set(strings(carrying["unknown"])),
+    carrying = object(view.projection?.sheet.carrying),
+    weights = object(carrying.items),
+    unknown = new Set(strings(carrying.unknown)),
     holders = new Map(
       containers.flatMap((container) =>
         container.itemId ? [[container.itemId, container] as const] : [],
@@ -129,7 +129,7 @@ export function backpackDialog(
       stored: t("Stored, loose"),
     },
     groupTitle = (id: string): string => names.get(id) ?? fixedTitles[id] ?? id,
-    totalOf = (item: Item): number => Number(object(weights[item.id])["totalLb"] ?? -1);
+    totalOf = (item: Item): number => object(weights[item.id]).totalLb ?? -1;
 
   const row = (item: Item): HTMLElement => {
     const line = styled("div", "dsc-bp-row");
@@ -161,7 +161,7 @@ export function backpackDialog(
         ? ""
         : unknown.has(item.id)
           ? "—"
-          : weightText(object(weights[item.id])["totalLb"], view.locale),
+          : weightText(object(weights[item.id]).totalLb, view.locale),
     );
     if (unknown.has(item.id)) weight.title = t("Unknown weight");
     line.append(
@@ -203,8 +203,7 @@ export function backpackDialog(
     }
     // Attunement shows only for items that use it.
     const attune = attuneControl(view, item),
-      attunable =
-        item.attuned || object(view.equipment[item.id])["attuneReason"] !== "not-required",
+      attunable = item.attuned || object(view.equipment[item.id]).attuneReason !== "not-required",
       move = locationSelect(view, item);
     side.append(
       field("inventory/" + item.id + "/quantity", t("Quantity"), quantityInput(view, item)),
@@ -260,7 +259,7 @@ export function backpackDialog(
     });
     rename.required = true;
     rename.disabled = !view.canEditStorage;
-    const maximum = Number(view.storage["maximumNameLength"]);
+    const maximum = Number(view.storage.maximumNameLength);
     if (Number.isFinite(maximum)) rename.maxLength = maximum;
     rename.dataset["focusKey"] = "storage/" + container.id + "/name";
     const members = view.input.play.inventory.filter((item) => item.containerId === container.id),
@@ -364,7 +363,7 @@ export function backpackDialog(
     chip.dataset["filter"] = id;
     chips.append(chip);
   }
-  const maximum = Number(view.storage["maximumContainers"]);
+  const maximum = Number(view.storage.maximumContainers);
   if (view.canEditStorage && Number.isFinite(maximum) && containers.length < maximum)
     chips.append(
       button(

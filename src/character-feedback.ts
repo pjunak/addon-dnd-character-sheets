@@ -1,5 +1,4 @@
-import { text } from "./character-client.js";
-import type { Explanation, Response, Term } from "./character-model.js";
+import type { Explanation, Issue, Response, Term } from "./character-model.js";
 import { engineWording, wordingText, type Wording } from "./character-locale.js";
 
 // The rules engine keys its own wording in its message catalog; record names
@@ -12,8 +11,10 @@ export function feedbackMessage(message: Wording, locale: string): string {
 }
 
 /** An Engine issue's message as wording. */
-export function issueWording(issue: Record<string, unknown>): Wording {
-  return engineWording(text(issue["message"]), issue["messageKey"], issue["messageArgs"]);
+export function issueWording(
+  issue: Pick<Issue, "message" | "messageKey" | "messageArgs">,
+): Wording {
+  return engineWording(issue.message, issue.messageKey, issue.messageArgs);
 }
 
 /** A character service answer's message, with its catalog key when it has one. */

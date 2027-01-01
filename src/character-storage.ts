@@ -45,8 +45,8 @@ export function storage(view: SheetView): HTMLElement {
       ),
     ),
   );
-  const maximum = Number(view.storage["maximumContainers"]),
-    maximumName = Number(view.storage["maximumNameLength"]);
+  const maximum = Number(view.storage.maximumContainers),
+    maximumName = Number(view.storage.maximumNameLength);
   const add = button(
     t("Add container"),
     () => {
@@ -117,13 +117,13 @@ export function containerItem(view: SheetView, container: Container): HTMLElemen
         .filter((other) => other.id !== container.id && other.itemId)
         .map((other) => other.itemId),
     ),
-    options = rows(view.storage["containerItems"]).flatMap((row) => {
-      const item = view.input.play.inventory.find((entry) => entry.id === row["itemId"]);
+    options = rows(view.storage.containerItems).flatMap((row) => {
+      const item = view.input.play.inventory.find((entry) => entry.id === row.itemId);
       if (!item) return [];
-      const capacity = row["capacityLb"],
+      const capacity = row.capacityLb,
         facts = [
           typeof capacity === "number" ? t("holds {0}", [weightText(capacity, view.locale)]) : "",
-          row["weightless"] === true ? t("contents count as 0") : "",
+          row.weightless === true ? t("contents count as 0") : "",
         ].filter(Boolean);
       return [
         {

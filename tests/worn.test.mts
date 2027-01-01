@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blank } from "#web/character-client";
-import type { Item, Play } from "#web/character-model";
+import type { HandsGuidance, Item, Play } from "#web/character-model";
 import {
   placeOptions,
   usesAttunement,
@@ -45,11 +45,11 @@ const guidance = {
   relic: { slot: "worn", canEquip: false, equipReason: "mechanics", bodyPlacements: ["head"] },
   rations: { slot: "worn", canEquip: true, bodyPlacements: [], attuneReason: "not-required" },
 };
-const hands = {
+const hands: Partial<HandsGuidance> = {
   options: [
-    { itemId: "sword", name: "sword", canMain: true, canOff: true },
-    { itemId: "spear", name: "spear", canMain: true, canOff: false },
-    { itemId: "shield", name: "shield", canMain: true, canOff: true },
+    { itemId: "sword", name: "sword", grips: [], canMain: true, canOff: true },
+    { itemId: "spear", name: "spear", grips: [], canMain: true, canOff: false },
+    { itemId: "shield", name: "shield", grips: [], canMain: true, canOff: true },
   ],
 };
 
@@ -130,7 +130,9 @@ void test("an item goes to a free hand it may use, a shield to the off hand firs
   );
   // The Engine keeps the shield that grip set aside out of both hands: it is
   // not offered, and an item it cannot equip is offered with the reason.
-  const aside = { options: [{ itemId: "shield", name: "shield", canMain: false, canOff: true }] };
+  const aside = {
+    options: [{ itemId: "shield", name: "shield", grips: [], canMain: false, canOff: true }],
+  };
   assert.equal(wearTarget(required(two.inventory[1]), two, guidance, aside), undefined);
   const blocked = wearTarget(
     required(two.inventory[1]),

@@ -1,11 +1,11 @@
-import type { Container, Inputs, Item, Projection } from "./character-model.js";
+import type { Container, EquipmentGuidance, Inputs, Item, Projection } from "./character-model.js";
 import { object, strings } from "./character-client.js";
 import { translator } from "./character-locale.js";
 
 export function assignBodyPlacement(
   item: Item,
   placement: string,
-  guidance: EquipmentGuidance,
+  guidance: EquipmentFacts,
 ): boolean {
   if ((item.bodyPlacement ?? "") === placement) return false;
   const eligibility = object(guidance[item.id]);
@@ -13,9 +13,9 @@ export function assignBodyPlacement(
     placement &&
     (item.location !== "equipped" ||
       item.quantity < 1 ||
-      eligibility["canEquip"] !== true ||
-      !Array.isArray(eligibility["bodyPlacements"]) ||
-      !eligibility["bodyPlacements"].includes(placement))
+      eligibility.canEquip !== true ||
+      !Array.isArray(eligibility.bodyPlacements) ||
+      !eligibility.bodyPlacements.includes(placement))
   )
     return false;
   if (placement) item.bodyPlacement = placement;
@@ -116,16 +116,16 @@ export interface CarryingLoad {
 
 /** The saved carried weight against capacity, or undefined without a capacity. */
 export function carryingLoad(projection: Projection | undefined): CarryingLoad | undefined {
-  const carrying = object(projection?.sheet["carrying"]),
-    load = Number(carrying["weightLb"]),
-    capacity = Number(carrying["capacityLb"]);
+  const carrying = object(projection?.sheet.carrying),
+    load = Number(carrying.weightLb),
+    capacity = Number(carrying.capacityLb);
   if (!Number.isFinite(load) || !(capacity > 0)) return undefined;
   return {
     load,
     capacity,
     fill: Math.min(100, (load / capacity) * 100),
     over: load > capacity,
-    unknown: strings(carrying["unknown"]).length,
+    unknown: strings(carrying.unknown).length,
   };
 }
 
@@ -206,16 +206,16 @@ export function quickUseReason(reason: unknown, locale: string): string {
 }
 
 export type EquipmentSlot = "armor" | "shield" | "worn" | "attuned";
-export type EquipmentGuidance = Record<string, unknown>;
+/** What each owned item may do as equipment, by item ID. */
+export type EquipmentFacts = Record<string, Partial<EquipmentGuidance>>;
 
 export function equipmentSlot(
   item: Item,
-  guidance: EquipmentGuidance,
+  guidance: EquipmentFacts,
   projection?: Projection,
 ): Exclude<EquipmentSlot, "attuned"> {
   const slot =
-    object(guidance[item.id])["slot"] ??
-    object(object(projection?.sheet["equipment"])[item.id])["slot"];
+    object(guidance[item.id]).slot ?? object(object(projection?.sheet.equipment)[item.id]).slot;
   if (slot === "armor" || slot === "shield" || slot === "worn") return slot;
   // Without a per-instance slot, such as for an item added while rules are
   // unavailable, use saved source facts rather than today's live catalog.
@@ -234,13 +234,13 @@ export function moveEquipment(
   inventory: Item[],
   id: string,
   location: string,
-  guidance: EquipmentGuidance,
+  guidance: EquipmentFacts,
   projection?: Projection,
 ): boolean {
   const item = inventory.find((item) => item.id === id);
   if (!item || !["equipped", "carried", "stored"].includes(location)) return false;
   if (location === "equipped") {
-    if (object(guidance[id])["canEquip"] !== true) return false;
+    if (object(guidance[id]).canEquip !== true) return false;
     delete item.containerId;
     const slot = equipmentSlot(item, guidance, projection);
     if (slot === "armor" || slot === "shield")
@@ -262,21 +262,16 @@ export function moveEquipment(
 
 export function attunementChoice(
   item: Item,
-  guidance: EquipmentGuidance,
+  guidance: EquipmentFacts,
 ): { allowed: boolean; reason?: unknown } {
   if (item.quantity <= 0) return { allowed: false, reason: "empty" };
   const eligibility = object(guidance[item.id]);
-  if (eligibility["canAttune"] !== true)
-    return { allowed: false, reason: eligibility["attuneReason"] };
+  if (eligibility.canAttune !== true) return { allowed: false, reason: eligibility.attuneReason };
   if (item.location !== "equipped") return { allowed: false, reason: "not-equipped" };
   return { allowed: true };
 }
 
-export function attuneEquipment(
-  item: Item,
-  attuned: boolean,
-  guidance: EquipmentGuidance,
-): boolean {
+export function attuneEquipment(item: Item, attuned: boolean, guidance: EquipmentFacts): boolean {
   // Selecting a new allocation requires equipped gear; saved allocations remain
   // valid in other locations and can always be explicitly released.
   if (attuned && !attunementChoice(item, guidance).allowed) return false;

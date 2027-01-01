@@ -684,6 +684,9 @@ func decodeState(body []byte) (State, error) {
 	if state.SchemaVersion != SchemaVersion {
 		return state, fmt.Errorf("unsupported stored format %q", state.SchemaVersion)
 	}
+	// Lists a sheet saved before they existed are empty, never null, as views
+	// of the typed contract expect.
+	model.FillEmpty(&state)
 	return state, nil
 }
 

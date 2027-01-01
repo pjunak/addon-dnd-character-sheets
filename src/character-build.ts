@@ -1,4 +1,12 @@
-import type { CreationMethod, Inputs, Plan, PlayCommand, Result } from "./character-model.js";
+import type {
+  ChoiceGuidance,
+  CreationMethod,
+  Inputs,
+  Plan,
+  PlanChoice,
+  PlayCommand,
+  Result,
+} from "./character-model.js";
 import { classReplacements } from "./character-replacements.js";
 import { builderLabel, translator } from "./character-locale.js";
 import {
@@ -60,7 +68,7 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
     build = input.build,
     root = styled("div", "character-build");
   const plan = view.evaluation?.plan ?? ({} as Partial<Plan>),
-    guidance = object(view.evaluation?.guidance["choices"]);
+    guidance = object(view.evaluation?.guidance.choices);
   const update = (action: () => void, render = false): void => {
     action();
     view.changed();
@@ -72,11 +80,11 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
     foundation.classList.add("character-foundation");
     const origin = panel(t("Origin"));
     origin.classList.add("character-foundation");
-    const pointBuy = object(plan["pointBuy"]),
-      costs = object(pointBuy["cost"]),
-      minimum = Number(pointBuy["min"]),
-      maximum = Number(pointBuy["max"]),
-      budget = Number(pointBuy["budget"]);
+    const pointBuy = object(plan.pointBuy),
+      costs = object(pointBuy.cost),
+      minimum = Number(pointBuy.min),
+      maximum = Number(pointBuy.max),
+      budget = Number(pointBuy.budget);
     const method = select(
       build.method,
       ["point-buy", "array", "rolled"].map((id) => ({ id, label: t(label(id)) })),
@@ -101,7 +109,7 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
     scores.dataset["builderTarget"] = "abilities";
     const spent = (): number =>
       abilities.reduce(
-        (sum, ability) => sum + Number(costs[String(build.baseScores[ability] ?? minimum)] ?? 0),
+        (sum, ability) => sum + (costs[String(build.baseScores[ability] ?? minimum)] ?? 0),
         0,
       );
     const progress = styled("p", "dnd-builder-progress");
@@ -250,12 +258,12 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
     const choices = rulesTarget(panel(t("Granted choices")), "choices", "build");
     for (const key of ["creationChoices", "creationAbilityChoices"] as const)
       for (const descriptor of rows(plan[key]))
-        choices.append(choiceView(descriptor, object(guidance[String(descriptor["id"])]), view));
+        choices.append(choiceView(descriptor, object(guidance[descriptor.id]), view));
     if (choices.children.length > 1) root.append(choices);
     return root;
   }
-  const classes = rows(view.evaluation?.guidance["classes"]),
-    available = guidanceOptions(view.evaluation?.guidance["classOptions"]);
+  const classes = rows(view.evaluation?.guidance.classes),
+    available = guidanceOptions(view.evaluation?.guidance.classOptions);
   const add = (classId: string): void =>
     update(() => {
       build.levels.push({ id: newId(), classId });
@@ -277,8 +285,8 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
     update(() => {
       build.levels.splice(index, 1);
     }, true);
-  const currentClass = classes.find((row) => row["classId"] === active),
-    title = text(currentClass?.["name"], active),
+  const currentClass = classes.find((row) => row.classId === active),
+    title = text(currentClass?.name, active),
     levels = rulesTarget(panel(title), "levels");
   let classLevel = 0;
   build.levels.forEach((level, index) => {
@@ -298,28 +306,21 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
       ),
     );
     for (const feature of rows(
-      rows(currentClass?.["levels"]).find((value) => Number(value["level"]) === classLevel)?.[
-        "features"
-      ],
+      rows(currentClass?.levels).find((value) => value.level === classLevel)?.features,
     ))
       row.append(
-        rule(
-          String(feature["label"] ?? feature["id"]),
-          { kind: "feature", id: String(feature["id"]) },
-          undefined,
-          text(feature["summary"]),
-        ),
+        rule(feature.label, {
+          kind: "feature",
+          id: feature.id,
+        }),
       );
-    for (const descriptor of rows(plan["classChoices"]).filter(
+    for (const descriptor of rows(plan.classChoices).filter(
       (choice) =>
-        choice["classId"] === active &&
-        Number(object(choice["source"])["level"] ?? choice["level"] ?? 1) === classLevel,
+        choice.classId === active &&
+        (object(choice.source).level ?? choice.level ?? 1) === classLevel,
     ))
-      row.append(choiceView(descriptor, object(guidance[String(descriptor["id"])]), view));
-    if (
-      classLevel === Number(currentClass?.["subclassLevel"]) &&
-      rows(currentClass?.["subclasses"]).length
-    )
+      row.append(choiceView(descriptor, object(guidance[descriptor.id]), view));
+    if (classLevel === Number(currentClass?.subclassLevel) && rows(currentClass?.subclasses).length)
       row.append(
         builderTarget(
           "subclass:" + active,
@@ -328,7 +329,7 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
             t("Subclass"),
             combo(
               build.subclasses[active] ?? "",
-              guidanceOptions(currentClass?.["subclasses"]),
+              guidanceOptions(currentClass?.subclasses),
               (value) =>
                 update(() => {
                   build.subclasses[active] = value;
@@ -370,7 +371,7 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
                   level.hitPoints = value;
                 }),
               1,
-              Number(currentClass?.["hitDieMax"]),
+              Number(currentClass?.hitDieMax),
               t,
             ),
           ),
@@ -387,14 +388,14 @@ export function buildView(view: BuildView, active = "character"): HTMLElement {
 }
 
 function choiceView(
-  descriptor: Record<string, unknown>,
-  guidance: Record<string, unknown>,
+  descriptor: Partial<PlanChoice>,
+  guidance: Partial<ChoiceGuidance>,
   view: BuildView,
 ): HTMLElement {
   const t = translator(view.locale),
-    id = String(descriptor["id"]),
-    kind = String(descriptor["kind"]),
-    heading = builderLabel(guidance, view.locale, text(descriptor["name"], id)),
+    id = String(descriptor.id),
+    kind = String(descriptor.kind),
+    heading = builderLabel(guidance, view.locale, text(descriptor.name, id)),
     root = panel(heading);
   root.id = `character-choice-${encodeURIComponent(id)}`;
   const current = (slot: number): unknown =>
@@ -407,12 +408,10 @@ function choiceView(
     view.changed();
     refreshSteppers(root);
   };
-  if (kind === "abilityBudget" || descriptor["budget"] !== undefined) {
-    const budget = Number(descriptor["budget"]),
-      limit = Number(descriptor["perAbilityMax"]),
-      eligible = Array.isArray(descriptor["eligible"])
-        ? strings(descriptor["eligible"])
-        : [...abilities];
+  if (kind === "abilityBudget" || descriptor.budget !== undefined) {
+    const budget = Number(descriptor.budget),
+      limit = Number(descriptor.perAbilityMax),
+      eligible = Array.isArray(descriptor.eligible) ? descriptor.eligible : [...abilities];
     const spent = (): number =>
         Object.values(object(current(0))).reduce<number>((sum, value) => sum + Number(value), 0),
       progress = el("p");
@@ -468,21 +467,23 @@ function choiceView(
       ),
     );
     if (mode === "asi")
-      root.append(
-        choiceView({ ...object(descriptor["ability"]), kind: "abilityBudget" }, {}, view),
-      );
+      root.append(choiceView({ ...object(descriptor.ability), kind: "abilityBudget" }, {}, view));
     if (mode === "feat") {
-      const feat = object(descriptor["feat"]);
+      const feat = object(descriptor.feat);
       root.append(
-        choiceView({ ...feat, kind: "feat" }, { options: guidance["featOptions"] }, view),
+        choiceView(
+          { id: text(feat.id), kind: "feat" },
+          { options: guidance.featOptions ?? [] },
+          view,
+        ),
       );
-      const ability = object(feat["ability"]);
-      if (strings(ability["eligible"]).length)
+      const ability = object(feat.ability);
+      if (strings(ability.eligible).length)
         root.append(choiceView({ ...ability, kind: "abilityBudget" }, {}, view));
     }
   } else {
-    const choices = guidanceOptions(guidance["options"], view.locale),
-      count = Number(descriptor["count"] ?? 1);
+    const choices = guidanceOptions(guidance.options, view.locale),
+      count = descriptor.count ?? 1;
     for (let slot = 0; slot < count; slot++) {
       // A single pick is named by the panel heading; several are numbered.
       const selection = field(

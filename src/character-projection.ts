@@ -20,7 +20,7 @@ function projectionView(projection: Projection, locale = "en"): HTMLElement {
   root.className = "character-projection";
   const savedRule: typeof rule = (name, reference, explanation, summary) =>
     rule(name, reference, explanation, summary, projection);
-  if (sheet["status"] === "needs-choices") {
+  if (sheet.status === "needs-choices") {
     root.append(
       panel(
         t("Calculated values"),
@@ -35,29 +35,29 @@ function projectionView(projection: Projection, locale = "en"): HTMLElement {
       savedRule(name, undefined, projection.explanations[path]),
       el("strong", human(value)),
     );
-  const derived = object(sheet["derived"]),
+  const derived = object(sheet.derived),
     vitals = el("div");
   vitals.className = "character-stats";
-  for (const key of ["armorClass", "initiative", "speed", "proficiencyBonus", "maxHp"])
+  for (const key of ["armorClass", "initiative", "speed", "proficiencyBonus", "maxHp"] as const)
     vitals.append(stat(t(label(key)), `derived.${key}`, derived[key]));
   if (Object.hasOwn(derived, "size"))
     vitals.append(
       stat(
         t("Size"),
         "derived.size",
-        typeof derived["size"] === "string" ? t(derived["size"]) : t("Needs a choice"),
+        typeof derived.size === "string" ? t(derived.size) : t("Needs a choice"),
       ),
     );
   root.append(vitals);
   const scores = el("div");
   scores.className = "character-stats";
   for (const ability of abilities) {
-    const score = object(object(sheet["abilities"])[ability]);
+    const score = object(object(sheet.abilities)[ability]);
     scores.append(
       panel(
         ability,
-        stat(t("Score"), `abilities.${ability}.score`, score["score"]),
-        stat(t("Modifier"), `abilities.${ability}.mod`, score["mod"]),
+        stat(t("Score"), `abilities.${ability}.score`, score.score),
+        stat(t("Modifier"), `abilities.${ability}.mod`, score.mod),
       ),
     );
   }
@@ -75,7 +75,7 @@ function projectionView(projection: Projection, locale = "en"): HTMLElement {
             projection.explanations[`${group}.${key}.total`],
           ),
         ),
-        el("dd", human(object(value)["total"])),
+        el("dd", human(object(value).total)),
       );
     }
     root.append(panel(t(label(group)), list));
@@ -84,7 +84,7 @@ function projectionView(projection: Projection, locale = "en"): HTMLElement {
   for (const group of ["weapons", "spellcasting", "resources", "features"] as const) {
     const list = el("div");
     const prefix = group === "spellcasting" ? "spellcasting.perClass" : group;
-    rows(group === "spellcasting" ? object(sheet[group])["perClass"] : sheet[group]).forEach(
+    rows(group === "spellcasting" ? object(sheet[group]).perClass : sheet[group]).forEach(
       (row, index) => {
         const name = text(row["name"] ?? row["key"] ?? row["id"], t(label(group)));
         const id = row["ref"] ?? row["id"] ?? row["classId"];
@@ -172,14 +172,12 @@ function projectionView(projection: Projection, locale = "en"): HTMLElement {
     )
       root.append(panel(t(label(group)), el("p", human(sheet[group]))));
   }
-  const active = rows(sheet["activations"]).filter((row) => row["active"] && row["condition"]);
+  const active = rows(sheet.activations).filter((row) => row.active && row.condition);
   if (active.length)
     root.append(
       panel(
         t("Active conditions"),
-        ...active.map((row) =>
-          el("p", t("{0}: {1}", [human(row["name"]), human(row["condition"])])),
-        ),
+        ...active.map((row) => el("p", t("{0}: {1}", [human(row.name), human(row.condition)]))),
       ),
     );
   return root;
@@ -228,15 +226,12 @@ export function printCharacter(
         .join(" · "),
     ),
   );
-  for (const current of rows(state.projection.sheet["classes"]))
+  for (const current of rows(state.projection.sheet.classes))
     root.append(
-      el(
-        "p",
-        t("Level {0}: {1}", [current["level"], recordName("class", String(current["classId"]))]),
-      ),
+      el("p", t("Level {0}: {1}", [current.level, recordName("class", current.classId)])),
     );
   const projection = structuredClone(state.projection);
-  if (!options.spells) delete projection.sheet["spellcasting"];
+  if (!options.spells) delete projection.sheet.spellcasting;
   root.append(
     panel(
       t("Hit points"),
@@ -244,7 +239,7 @@ export function printCharacter(
         "p",
         t("Current: {0} / {1}. Temporary: {2}.", [
           state.inputs.play.hp,
-          human(object(projection.sheet["derived"])["maxHp"]),
+          human(object(projection.sheet.derived).maxHp),
           state.inputs.play.temporaryHp,
         ]),
       ),

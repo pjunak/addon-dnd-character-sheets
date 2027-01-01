@@ -13,9 +13,7 @@ export function bodyPlacementLabel(id: string, locale: string): string {
 export function itemBodyPlacement(view: SheetView, item: Item): HTMLElement | undefined {
   const t = translator(view.locale),
     facts = object(view.equipment[item.id]);
-  const places = Array.isArray(facts["bodyPlacements"])
-    ? facts["bodyPlacements"].filter((id): id is string => typeof id === "string")
-    : [];
+  const places = facts.bodyPlacements ?? [];
   const name = (id: string): string => bodyPlacementLabel(id, view.locale);
   if (!view.canEditPlacement)
     return item.bodyPlacement
@@ -25,7 +23,7 @@ export function itemBodyPlacement(view: SheetView, item: Item): HTMLElement | un
   const options = places.map((id) => ({
     id,
     label: name(id),
-    disabled: facts["canEquip"] !== true || item.location !== "equipped",
+    disabled: facts.canEquip !== true || item.location !== "equipped",
   }));
   if (item.bodyPlacement && !places.includes(item.bodyPlacement))
     options.push({

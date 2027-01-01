@@ -44,7 +44,6 @@ import {
   object,
   parseCharacter,
   rows,
-  strings,
   text,
   type CatalogRecord,
   type CharacterRequest,
@@ -633,38 +632,33 @@ export function defineCharacterElement(
         projection: withMarks(this.#saved?.state?.projection, this.#evaluation),
         catalogs: this.#catalogs,
         equipment:
-          this.#saved?.status === "unavailable"
-            ? {}
-            : object(this.#evaluation?.guidance["equipment"]),
+          this.#saved?.status === "unavailable" ? {} : (this.#evaluation?.guidance.equipment ?? {}),
         editing,
         canPlay,
         canEditHands:
           commands &&
           !!this.#saved?.state &&
-          object(this.#evaluation?.guidance["authoredPlay"])["hands"] === true,
-        hands: commands ? object(this.#evaluation?.guidance["hands"]) : {},
+          object(this.#evaluation?.guidance.authoredPlay).hands === true,
+        hands: commands ? object(this.#evaluation?.guidance.hands) : {},
         canEditInspiration:
-          editing && object(this.#evaluation?.guidance["authoredPlay"])["inspiration"] === true,
+          editing && object(this.#evaluation?.guidance.authoredPlay).inspiration === true,
         canEditConditions:
-          editing && object(this.#evaluation?.guidance["authoredPlay"])["conditions"] === true,
-        conditions: editing ? object(this.#evaluation?.guidance["conditions"]) : {},
+          editing && object(this.#evaluation?.guidance.authoredPlay).conditions === true,
+        conditions: editing ? object(this.#evaluation?.guidance.conditions) : {},
         canEditQuickUse:
-          editing && object(this.#evaluation?.guidance["authoredPlay"])["quickUse"] === true,
-        quickUse: editing ? object(this.#evaluation?.guidance["quickUse"]) : {},
+          editing && object(this.#evaluation?.guidance.authoredPlay).quickUse === true,
+        quickUse: (editing && this.#evaluation?.guidance.quickUse) || {},
         canEditPlacement:
-          editing && object(this.#evaluation?.guidance["authoredPlay"])["bodyPlacement"] === true,
-        canEditStorage:
-          editing && object(this.#evaluation?.guidance["authoredPlay"])["storage"] === true,
-        storage: object(this.#evaluation?.guidance["storage"]),
+          editing && object(this.#evaluation?.guidance.authoredPlay).bodyPlacement === true,
+        canEditStorage: editing && object(this.#evaluation?.guidance.authoredPlay).storage === true,
+        storage: object(this.#evaluation?.guidance.storage),
         // A rejected HP value must remain correctable while other play actions are blocked.
         canEditHP:
           editing &&
           !!this.#saved?.state &&
           (canPlay ||
             (this.#session.state.dirty &&
-              rows(this.#evaluation?.guidance["saveIssues"]).some(
-                (issue) => issue["target"] === "hp",
-              ))),
+              rows(this.#evaluation?.guidance.saveIssues).some((issue) => issue.target === "hp"))),
         change: this.#changed,
         refresh: () => this.#render(),
         addItem: () => this.#equipment(),
@@ -980,7 +974,7 @@ export function defineCharacterElement(
     #spellChoices(pickers = this.#spellPickers): HTMLElement {
       const root = rulesTarget(panel(this.#t("Spells")), "spells"),
         options = this.#evaluation?.spellOptions ?? ({} as Partial<SpellOptions>),
-        casting = object(this.#evaluation?.sheet["spellcasting"]),
+        casting = object(this.#evaluation?.sheet.spellcasting),
         spells = this.#catalogs.get("spell") ?? [];
       root.append(
         ...unassignedSpellState(
@@ -1022,28 +1016,28 @@ export function defineCharacterElement(
           },
         );
       };
-      for (const classOptions of rows(options["classes"])) {
-        const id = String(classOptions["classId"]),
-          caster = rows(casting["perClass"]).find((row) => row["classId"] === id) ?? {},
-          eligible = strings(classOptions["spellIds"]),
+      for (const classOptions of rows(options.classes)) {
+        const id = classOptions.classId,
+          caster = object(rows(casting.perClass).find((row) => row.classId === id)),
+          eligible = classOptions.spellIds,
           zero = eligible.filter((id) => Number(catalogRecord(spells, id)?.value["level"]) === 0),
           leveled = eligible.filter((id) => !zero.includes(id));
         root.append(
           picks(
             this.#t("{0} cantrips · {1} allowed", [
               this.#t(label(id)),
-              human(caster["cantripsKnown"]),
+              human(caster.cantripsKnown),
             ]),
             zero,
             this.#input.build.spells.cantrips[id] ?? [],
             (value) => {
               this.#input.build.spells.cantrips[id] = value;
             },
-            Number(caster["cantripsKnown"]),
+            Number(caster.cantripsKnown),
             "cantrips:" + id,
           ),
         );
-        if (caster["prepares"] === "spellbook")
+        if (caster.prepares === "spellbook")
           root.append(
             picks(
               spellbookHeading(
@@ -1057,11 +1051,11 @@ export function defineCharacterElement(
               (value) => {
                 this.#input.build.spells.spellbook[id] = value;
               },
-              Number(caster["spellbookCapacity"] ?? caster["spellbookKnown"]),
+              Number(caster.spellbookCapacity ?? caster.spellbookKnown),
               "spellbook:" + id,
             ),
           );
-        if (caster["prepares"] === "spellbook") {
+        if (caster.prepares === "spellbook") {
           const order = el(
             "details",
             el("summary", this.#t("Spellbook acquisition order")),
@@ -1074,8 +1068,8 @@ export function defineCharacterElement(
           );
           const selected = this.#input.build.spells.spellbook[id] ?? [];
           for (const [index, spell] of selected.entries()) {
-            const gain = rows(options["acquisitionLevels"]).find(
-              (row) => row["classId"] === id && row["id"] === spell,
+            const gain = rows(options.acquisitionLevels).find(
+              (row) => row.classId === id && row.id === spell,
             );
             const move = (offset: number): void => {
               const next = [...selected];
@@ -1095,7 +1089,7 @@ export function defineCharacterElement(
                 el(
                   "span",
                   gain
-                    ? this.#t("Character level {0}", [gain["level"]])
+                    ? this.#t("Character level {0}", [gain.level])
                     : this.#t("Copied or awaiting evaluation"),
                 ),
                 button(this.#t("Move earlier"), () => move(-1), index === 0),
@@ -1109,50 +1103,50 @@ export function defineCharacterElement(
           picks(
             this.#t("{0} prepared spells · {1} allowed", [
               this.#t(label(id)),
-              human(caster["preparedLimit"]),
+              human(caster.preparedLimit),
             ]),
-            caster["prepares"] === "spellbook"
+            caster.prepares === "spellbook"
               ? (this.#input.build.spells.spellbook[id] ?? [])
               : leveled,
             this.#input.play.preparedSpells[id] ?? [],
             (value) => {
               this.#input.play.preparedSpells[id] = value;
             },
-            Number(caster["preparedLimit"]),
+            Number(caster.preparedLimit),
             "prepared:" + id,
           ),
         );
       }
-      for (const choice of rows(options["pendingChoices"])) {
-        const key = String(choice["key"]);
+      for (const choice of rows(options.pendingChoices)) {
+        const key = choice.key;
         root.append(
           picks(
             spellSourceLabel(
-              choice["source"],
+              choice.source,
               this.#context?.host.locale,
               this.#evaluation?.evidence,
             ) +
               " · " +
-              this.#t("Granted spells · choose {0}", [choice["choose"]]),
-            strings(choice["eligibleSpellIds"]),
+              this.#t("Granted spells · choose {0}", [choice.choose]),
+            choice.eligibleSpellIds,
             this.#input.build.spells.grantChoices[key] ?? [],
             (value) => {
               this.#input.build.spells.grantChoices[key] = value;
             },
-            Number(choice["choose"]),
+            choice.choose,
             key,
           ),
         );
       }
-      for (const choice of rows(options["castingAbilityChoices"])) {
-        const key = String(choice["key"]);
+      for (const choice of rows(options.castingAbilityChoices)) {
+        const key = choice.key;
         root.append(
           builderTarget(
             key,
             field(
               "spells/casting-ability/" + key,
               spellSourceLabel(
-                choice["source"],
+                choice.source,
                 this.#context?.host.locale,
                 this.#evaluation?.evidence,
               ) +
@@ -1160,7 +1154,7 @@ export function defineCharacterElement(
                 this.#t("Granted spellcasting ability"),
               select(
                 this.#input.build.spells.castingAbilities[key] ?? "",
-                strings(choice["options"]).map((id) => ({ id, label: id })),
+                choice.options.map((id) => ({ id, label: id })),
                 (value) => {
                   this.#input.build.spells.castingAbilities[key] = value;
                   this.#changed();
