@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	model "github.com/pjunak/addon-dnd-engine/character"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 // The worker's own play commands change what the player authors and the rules
@@ -126,12 +127,12 @@ func (command *PlayCommand) UnmarshalJSON(body []byte) error {
 		switch {
 		case name == "item":
 			decoded.Item = &model.Item{}
-			if decode(value, decoded.Item) != nil || !validID(decoded.Item.ID) {
+			if jsonexact.Decode(value, decoded.Item) != nil || !validID(decoded.Item.ID) {
 				return model.Refuse("{0} must be a valid item.", name)
 			}
 		case name == "container":
 			decoded.Container = &model.Container{}
-			if decode(value, decoded.Container) != nil || !validID(decoded.Container.ID) {
+			if jsonexact.Decode(value, decoded.Container) != nil || !validID(decoded.Container.ID) {
 				return model.Refuse("{0} must be a valid container.", name)
 			}
 		case name == "itemIds":

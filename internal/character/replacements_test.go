@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	model "github.com/pjunak/addon-dnd-engine/character"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
 )
 
@@ -88,7 +89,7 @@ func TestReplacementSaveProtectsHistoryAndRetriesAcrossWorkerRestart(t *testing.
 		result, err := engine.Call(ctx, meta, request)
 		if request.Method == "character-play" {
 			var value evaluated
-			_ = decode(result.Result, &value)
+			_ = jsonexact.Decode(result.Result, &value)
 			value.Evaluation.Inputs.Build.Choices = after.Build.Choices
 			value.Evaluation.Inputs.Build.Replacements = after.Build.Replacements
 			result.Result = raw(value)
@@ -116,7 +117,7 @@ func TestReplacementSaveProtectsHistoryAndRetriesAcrossWorkerRestart(t *testing.
 	c.engine = providerCall(func(ctx context.Context, meta *workerrpc.Meta, request workerrpc.ServiceCall) (workerrpc.ServiceResult, error) {
 		result, err := engine.Call(ctx, meta, request)
 		var value evaluated
-		_ = decode(result.Result, &value)
+		_ = jsonexact.Decode(result.Result, &value)
 		value.Evaluation.Inputs.Build.Replacements = nil
 		result.Result = raw(value)
 		return result, err

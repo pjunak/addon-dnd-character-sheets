@@ -14,7 +14,7 @@
   },
   "scripts": {
     "build": "go run ./cmd/character-contract && node tools/clean-web.ts && tsc -p tsconfig.json && node tools/copy-style.ts",
-    "package": "npm run build && node tools/build-worker.ts && node tools/package.ts",
+    "package": "npm run build && go tool -modfile=go.tools.mod codex-addon-pack contracts locales web",
     "test": "node --test tests/*.mts",
     "check:source": "node tools/check-source.mts && node tools/codex-sdk.mts check && node tools/check-translations.ts && node tools/codex/style-check.mts src",
     "sync:codex-sdk": "node tools/codex-sdk.mts sync",
@@ -33,9 +33,7 @@
     "check": "npm run check:fast && npm run build && npm test && go run ./tools/check.go test"
   },
   "devDependencies": {
-    "@types/archiver": "^8.0.0",
     "@types/node": "26.6.4",
-    "archiver": "^8.0.0",
     "oxc-parser": "0.153.0",
     "oxlint": "1.87.0",
     "oxlint-tsgolint": "7.0.2003",

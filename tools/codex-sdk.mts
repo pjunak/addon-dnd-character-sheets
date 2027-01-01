@@ -1,7 +1,6 @@
 // Keeps src/codex/ (the host's public browser types) and tools/codex/ (its
 // design tokens and style check) exact copies of the host's contracts at the
-// host version this add-on builds against (go.mod, or the workflow's
-// HOST_INSPECTOR pin when there is no go.mod).
+// host version go.mod pins.
 //   node tools/codex-sdk.mts check   fail when the copy differs
 //   node tools/codex-sdk.mts sync    rewrite the copy
 import { execFileSync } from "node:child_process";
@@ -25,12 +24,9 @@ if (mode !== "check" && mode !== "sync") {
 }
 
 function hostVersion(): string {
-  const goMod = resolve(root, "go.mod");
-  const pin = existsSync(goMod)
-    ? /^\s*(?:require\s+)?github\.com\/pjunak\/ttrpg-codex (\S+)/m.exec(readFileSync(goMod, "utf8"))
-    : /HOST_INSPECTOR: \S+@(\S+)/.exec(
-        readFileSync(resolve(root, ".github/workflows/test.yml"), "utf8"),
-      );
+  const pin = /^\s*(?:require\s+)?github\.com\/pjunak\/ttrpg-codex (\S+)/m.exec(
+    readFileSync(resolve(root, "go.mod"), "utf8"),
+  );
   if (!pin?.[1]) throw new Error(`no ${host} version is pinned`);
   return pin[1];
 }

@@ -291,11 +291,9 @@ high or critical advisories fail this network check without applying fixes.
 Use `npm run check:workflows` and `npm run check:vulnerabilities` to run the
 matching workflow and reachable Go vulnerability checks locally.
 
-Inspect the resulting ZIP with the host's inspector:
-`go tool -modfile=go.tools.mod codex-addon-inspect dist/dnd-sheets-6.6.0.zip`.
-The package command rebuilds web assets and native workers from source, including
-when neither output directory exists. `web/`, `worker/` and `dist/` are ignored
-build artifacts; public schemas and generated TypeScript models remain versioned.
+The package command rebuilds web assets and native workers from source with the
+host's `codex-addon-pack`, which fails when the host would refuse the result.
+`web/` and `dist/` are ignored build artifacts; public schemas and generated TypeScript models remain versioned.
 CI checks that builds preserve tracked source. Tests type-check against `src/`
 and import freshly built `web/` at runtime through `npm run check`; `npm test` is
 a focused rerun after building. The source guard rejects tracked or untracked,

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	model "github.com/pjunak/addon-dnd-engine/character"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
 )
 
@@ -70,7 +71,7 @@ func TestIncompatibleProviderPreservesSavedReadingAndRejectsEdits(t *testing.T) 
 					result.Result = []byte(`{"broken":true}`)
 				} else {
 					var value evaluated
-					if err := decode(result.Result, &value); err != nil {
+					if err := jsonexact.Decode(result.Result, &value); err != nil {
 						t.Fatal(err)
 					}
 					if scenario == "response-version" {

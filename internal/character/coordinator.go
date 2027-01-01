@@ -9,8 +9,8 @@ import (
 	"errors"
 	"fmt"
 	model "github.com/pjunak/addon-dnd-engine/character"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
-	"io"
 	"reflect"
 	"regexp"
 	"slices"
@@ -51,7 +51,7 @@ func (c *Coordinator) HandleRPC(ctx context.Context, rpc workerrpc.Request) (any
 		return nil, failure(workerrpc.KindUnauthorized, "An authenticated character editor is required.")
 	}
 	var request Request
-	if decode(rpc.Params, &request) != nil || request.ContractVersion != "character.v3" || request.Key == "" || len(request.Key) > 200 || request.ExpectedRevision < 0 {
+	if jsonexact.Decode(rpc.Params, &request) != nil || request.ContractVersion != "character.v3" || request.Key == "" || len(request.Key) > 200 || request.ExpectedRevision < 0 {
 		return nil, failure(workerrpc.KindInvalidRequest, "Character request is invalid.")
 	}
 	if request.Change != nil && request.Operation != "play" {
@@ -534,7 +534,7 @@ func (c *Coordinator) evaluate(ctx context.Context, meta *workerrpc.Meta, input 
 		return evaluated{}, RulesContext{}, err
 	}
 	var value evaluated
-	if decode(result.Result, &value) != nil ||
+	if jsonexact.Decode(result.Result, &value) != nil ||
 		value.ContractVersion != model.ResponseVersion ||
 		value.Evaluation.ContractVersion != model.ContractVersion ||
 		!reflect.DeepEqual(input.Play.Inspiration, value.Evaluation.Inputs.Play.Inspiration) ||
@@ -674,24 +674,13 @@ func failure(kind, message string) error {
 // partially normalized.
 func decodeState(body []byte) (State, error) {
 	var state State
-	if err := decode(body, &state); err != nil {
+	if err := jsonexact.Decode(body, &state); err != nil {
 		return state, err
 	}
 	if state.SchemaVersion != SchemaVersion {
 		return state, fmt.Errorf("unsupported stored format %q", state.SchemaVersion)
 	}
 	return state, nil
-}
-func decode(body []byte, out any) error {
-	d := json.NewDecoder(bytes.NewReader(body))
-	d.DisallowUnknownFields()
-	if err := d.Decode(out); err != nil {
-		return err
-	}
-	if err := d.Decode(new(any)); err != io.EOF {
-		return errors.New("unexpected trailing JSON")
-	}
-	return nil
 }
 
 // withdrawn lists the saved selections a repair removed. Choices are listed
