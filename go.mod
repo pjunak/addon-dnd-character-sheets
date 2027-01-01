@@ -3,7 +3,7 @@ module github.com/pjunak/addon-dnd-character-sheets
 go 1.27.5
 
 require (
-	github.com/pjunak/addon-dnd-engine v0.0.0-20261123221943-03cc68bf6ea3
+	github.com/pjunak/addon-dnd-engine v0.0.0-20270101001725-5b45c0488901
 	github.com/pjunak/ttrpg-codex v0.0.0-20261205185656-cc08600f240a
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 )

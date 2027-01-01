@@ -297,16 +297,18 @@ type ViewSense struct {
 }
 
 type ViewAttack struct {
-	ToHit           int        `json:"toHit"`
-	Roll            ViewRoll   `json:"roll,omitempty"`
-	Damage          string     `json:"damage"`
-	DamageType      string     `json:"damageType"`
-	VersatileDamage string     `json:"versatileDamage,omitempty"`
-	Properties      []string   `json:"properties"`
-	Mastery         string     `json:"mastery,omitempty"`
-	MasteryUsable   bool       `json:"masteryUsable"`
-	Reach           int        `json:"reach,omitempty"`
-	Range           *ViewRange `json:"range,omitempty"`
+	ToHit           int      `json:"toHit"`
+	Roll            ViewRoll `json:"roll,omitempty"`
+	Damage          string   `json:"damage"`
+	DamageType      string   `json:"damageType"`
+	VersatileDamage string   `json:"versatileDamage,omitempty"`
+	// ExtraDamage is what a magic weapon's hit adds beside Damage.
+	ExtraDamage   []model.ExtraDamage `json:"extraDamage,omitempty"`
+	Properties    []string            `json:"properties"`
+	Mastery       string              `json:"mastery,omitempty"`
+	MasteryUsable bool                `json:"masteryUsable"`
+	Reach         int                 `json:"reach,omitempty"`
+	Range         *ViewRange          `json:"range,omitempty"`
 }
 
 type ViewRange struct {
@@ -797,6 +799,7 @@ func (b *viewBuilder) attacks() []ViewEntry {
 		entry := ViewEntry{ID: "attack:" + key, Kind: ViewKindAttack, Name: attack.Name, Attack: &ViewAttack{
 			ToHit: attack.AttackBonus, Roll: roll, Damage: attack.Damage, DamageType: attack.DamageType,
 			Properties: texts(attack.Properties), Mastery: attack.Mastery, MasteryUsable: attack.MasteryActive, Reach: attack.Reach,
+			ExtraDamage: attack.ExtraDamage,
 		}}
 		if attack.VersatileDamage != nil {
 			entry.Attack.VersatileDamage = *attack.VersatileDamage

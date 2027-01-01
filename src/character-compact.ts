@@ -769,6 +769,14 @@ function attackTable(view: SheetView): HTMLElement {
           savedRule(view.projection, human(weapon["versatileDamage"]), path + ".versatileDamage"),
         ),
       );
+    for (const extra of rows(weapon["extraDamage"]))
+      damage.append(
+        el(
+          "small",
+          "+" + text(extra["damage"]) + " " + t(label(text(extra["damageType"]))),
+          ...(extra["when"] ? [" ", text(extra["when"])] : []),
+        ),
+      );
     const mastery = el("td");
     if (weapon["mastery"]) {
       const tag = styled(

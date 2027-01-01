@@ -65,7 +65,8 @@ to the sheet and to other `dnd5e.character` clients, and are never saved:
 `projectionOf` drops them and `StoredSchema` leaves them out, so the stored
 format stays 6.2.0 and does not depend on them. Without
 compatible rules there is no evaluation and so no marks, and print uses the
-saved projection. Import review compares the preview and the fresh evaluation
+saved projection. A magic weapon's `extraDamage` travels and is dropped the same
+way. Import review compares the preview and the fresh evaluation
 through the same projection. An active condition's marks alone cannot trigger
 a rules-change warning or prevent the import.
 
@@ -307,7 +308,7 @@ state do not gain default fields.
 
 ## Automatic saving
 
-`dnd5e.character` 4.4.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
+`dnd5e.character` 4.5.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
 using `character.v3` / `character-response.v3`. There is no history, revision
 lookup, comparison or restoration. Transfers contain the current character
 only; there is no browser draft or frozen-import store.

@@ -627,11 +627,20 @@ func (c *Coordinator) commit(ctx context.Context, meta *workerrpc.Meta, r Reques
 }
 
 // projectionOf is the part of an evaluation a saved sheet keeps. Temporary
-// effect marks are derived anew by every evaluation and live only in the
-// response's evaluation, so the stored format never holds them.
+// effect marks and magic weapons' extra damage are derived anew by every
+// evaluation and live only in the response's evaluation, so the stored format
+// never holds them.
 func projectionOf(result model.Result) Projection {
 	sheet := result.Sheet
 	sheet.TemporaryEffects = nil
+	if sheet.Calculation != nil {
+		calculation := *sheet.Calculation
+		calculation.Weapons = slices.Clone(calculation.Weapons)
+		for index := range calculation.Weapons {
+			calculation.Weapons[index].ExtraDamage = nil
+		}
+		sheet.Calculation = &calculation
+	}
 	return Projection{Sheet: sheet, Explanations: result.Explanations, Evidence: result.Evidence, Issues: result.Issues}
 }
 

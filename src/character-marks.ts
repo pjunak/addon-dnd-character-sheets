@@ -75,17 +75,33 @@ export function displayedMark(
 }
 
 /**
- * The saved projection with the live evaluation's marks. Marks are derived
- * by every evaluation and never saved, so a sheet without a calculated
- * evaluation (no compatible rules, print) shows none.
+ * The saved projection with the live evaluation's marks and its magic weapons'
+ * extra damage. Both are derived by every evaluation and never saved, so a
+ * sheet without a calculated evaluation (no compatible rules, print) shows none.
  */
 export function withMarks(
   projection: Projection | undefined,
   evaluation: Pick<Result, "sheet"> | undefined,
 ): Projection | undefined {
-  const marks = evaluation?.sheet.temporaryEffects;
-  if (!projection || !marks?.length) return projection;
-  return { ...projection, sheet: { ...projection.sheet, temporaryEffects: marks } };
+  const marks = evaluation?.sheet.temporaryEffects ?? [],
+    extra = new Map(
+      (evaluation?.sheet.weapons ?? []).flatMap((attack) =>
+        attack.itemId && attack.extraDamage ? [[attack.itemId, attack.extraDamage] as const] : [],
+      ),
+    );
+  if (!projection || (!marks.length && !extra.size)) return projection;
+  const weapons = projection.sheet.weapons?.map((attack) => {
+    const extraDamage = extra.get(attack.itemId ?? "");
+    return extraDamage ? { ...attack, extraDamage } : attack;
+  });
+  return {
+    ...projection,
+    sheet: {
+      ...projection.sheet,
+      ...(marks.length ? { temporaryEffects: marks } : {}),
+      ...(weapons ? { weapons } : {}),
+    },
+  };
 }
 
 /** A cause's name: a condition by its rules label and level, anything else as named. */

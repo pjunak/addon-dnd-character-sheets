@@ -89,6 +89,7 @@ export interface Attack {
   damage: string;
   versatileDamage: string | null;
   damageType: string;
+  extraDamage?: Array<ExtraDamage>;
   properties: Array<string>;
   mastery: string;
   masteryActive: boolean;
@@ -410,6 +411,12 @@ export interface Explanation {
   maximum?: number;
   terms: Array<Term>;
   sources: Array<Reference>;
+}
+
+export interface ExtraDamage {
+  damage: string;
+  damageType: string;
+  when?: string;
 }
 
 export interface FeatChoice {
@@ -1329,6 +1336,7 @@ export interface ViewAttack {
   damage: string;
   damageType: string;
   versatileDamage?: string;
+  extraDamage?: Array<ExtraDamage>;
   properties: Array<string>;
   mastery?: string;
   masteryUsable: boolean;

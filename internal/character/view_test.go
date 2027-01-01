@@ -47,7 +47,7 @@ func wardenResult() model.Result {
 		Spellcasting: model.Spellcasting{PerClass: []model.Caster{{ClassID: "warden", Level: 5, Ability: "CHA", SaveDC: 13, SpellAttack: 5, PreparedLimit: 6, PreparedCount: 5}}},
 		Weapons: []model.Attack{
 			{Name: "Unarmed Strike", Unarmed: true, AttackBonus: 6, Damage: "4", DamageType: "bludgeoning", Reach: 5},
-			{Ref: "glaive", Name: "Old Faithful", ItemID: "glaive-1", AttackBonus: 6, Damage: "1d10 +3", DamageType: "slashing", Properties: []string{"reach"}, Mastery: "Graze", MasteryActive: true, Reach: 10},
+			{Ref: "glaive", Name: "Old Faithful", ItemID: "glaive-1", AttackBonus: 6, Damage: "1d10 +3", DamageType: "slashing", Properties: []string{"reach"}, Mastery: "Graze", MasteryActive: true, Reach: 10, ExtraDamage: []model.ExtraDamage{{Damage: "2d6", DamageType: "fire", When: "while ablaze"}}},
 			{Ref: "dart", Name: "Dart", ItemID: "darts", AttackBonus: 4, Damage: "1d4 +1", DamageType: "piercing", Properties: []string{"thrown"}, Range: &model.WeaponRange{Normal: 20, Long: 60, Thrown: true}},
 		},
 		Attunement: model.Attunement{Count: 1, Limit: 3},
@@ -214,6 +214,9 @@ func TestAttacksUsesAndSwitchesNameWhatTheyBelongWith(t *testing.T) {
 	}
 	if glaive.Attack.Roll != ViewDisadvantage || glaive.Attack.Reach != 10 || !glaive.Attack.MasteryUsable || len(glaive.Marks) != 1 || glaive.Marks[0].Value != "toHit" {
 		t.Fatalf("glaive: %s", raw(glaive))
+	}
+	if want := []model.ExtraDamage{{Damage: "2d6", DamageType: "fire", When: "while ablaze"}}; !reflect.DeepEqual(glaive.Attack.ExtraDamage, want) {
+		t.Fatal("the attack lost its extra damage", glaive.Attack.ExtraDamage)
 	}
 	if unarmed := entry(t, view, "attack:unarmed"); unarmed.Record != nil || unarmed.Links != nil || len(unarmed.Marks) != 1 {
 		t.Fatalf("unarmed: %s", raw(unarmed))

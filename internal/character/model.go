@@ -12,7 +12,7 @@ import (
 )
 
 const Contract = "dnd5e.character"
-const Version = "4.4.0"
+const Version = "4.5.0"
 const SchemaVersion = "6.2.0"
 
 var reference = workerrpc.AddonDataReference{Kind: workerrpc.AddonDataRecordExtension, DataID: "dnd-sheets"}
@@ -31,14 +31,15 @@ type Projection struct {
 }
 
 // StoredSchema is the schema of the saved format, State. It leaves out the
-// Engine's temporary effect marks: every evaluation derives them anew, the
-// worker never saves them (projectionOf), and so the stored format
-// does not depend on them.
+// Engine's temporary effect marks and magic weapons' extra damage: every
+// evaluation derives them anew, the worker never saves them (projectionOf), and
+// so the stored format does not depend on them.
 func StoredSchema() map[string]any {
 	schema := model.Schema(State{})
 	defs := schema["$defs"].(map[string]any)
 	delete(defs["Sheet"].(map[string]any)["properties"].(map[string]any), "temporaryEffects")
-	for _, name := range []string{"TemporaryEffect", "EffectCause", "EffectChange"} {
+	delete(defs["Attack"].(map[string]any)["properties"].(map[string]any), "extraDamage")
+	for _, name := range []string{"TemporaryEffect", "EffectCause", "EffectChange", "ExtraDamage"} {
 		delete(defs, name)
 	}
 	return schema
