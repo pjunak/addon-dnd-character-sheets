@@ -8,6 +8,7 @@ export async function activate(context: AddonContext): Promise<Disposable> {
   context.capabilities.require("ui.controls.v1");
   context.capabilities.require("ui.markdown");
   context.capabilities.require("ui.i18n");
+  context.capabilities.require("ui.menu.v1");
   context.signal.throwIfAborted();
   const client = await connectCharacter(context);
   context.signal.throwIfAborted();
@@ -17,7 +18,7 @@ export async function activate(context: AddonContext): Promise<Disposable> {
   const sheetElementTag = defineCharacterElement(
     context.addon.generation,
     client,
-    (root) => context.ui.enhance(root),
+    context.ui,
     context.i18n,
   );
   const binding = context.ui.bind("sheet.section", { kind: "element", tag: sheetElementTag });

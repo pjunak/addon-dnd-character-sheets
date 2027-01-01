@@ -7,6 +7,8 @@ export type {
   AddonContext,
   Disposable,
   LocalizedText,
+  Menu,
+  MenuItem,
   ServiceHandle,
   ServiceProvider,
 } from "./codex/browser-sdk.js";

@@ -14,6 +14,7 @@ import {
   type CompactActions,
 } from "./character-compact.js";
 import { floatWindow, type WindowGeometry } from "./character-window.js";
+import { itemAt, itemMenu } from "./character-item-menu.js";
 import { backpackDialog, newBackpackState, type BackpackState } from "./character-backpack.js";
 import { CompactFrame } from "./character-frame.js";
 import { characterName, type SheetView } from "./character-sheet.js";
@@ -25,7 +26,7 @@ import {
   focusBuilderTarget,
   type BuilderNavigation,
 } from "./character-builder-nav.js";
-import type { AddonContext, ContributionContext } from "./sdk.js";
+import type { AddonContext, ContributionContext, Menu } from "./sdk.js";
 import type { Grant, Inputs, Response, Result, SpellOptions, State } from "./character-model.js";
 import {
   spellPicker,
@@ -75,15 +76,15 @@ import { withMarks } from "./character-marks.js";
 
 const runtimes = new Map<
   string,
-  { client: CharacterClient; enhance: AddonContext["ui"]["enhance"]; i18n: AddonContext["i18n"] }
+  { client: CharacterClient; ui: AddonContext["ui"]; i18n: AddonContext["i18n"] }
 >();
 export function defineCharacterElement(
   generation: string,
   client: CharacterClient,
-  enhance: AddonContext["ui"]["enhance"],
+  ui: AddonContext["ui"],
   i18n: AddonContext["i18n"],
 ): string {
-  const runtime = { client, enhance, i18n };
+  const runtime = { client, ui, i18n };
   runtimes.set(generation, runtime);
   client.signal.addEventListener(
     "abort",
@@ -120,6 +121,7 @@ export function defineCharacterElement(
       },
     });
     #controls: ReturnType<AddonContext["ui"]["enhance"]> | undefined;
+    #connection: AbortController | undefined;
     #context: ContributionContext | undefined;
     #tab: Tab = "sheet";
     #catalogs = new Map<string, CatalogRecord[]>();
@@ -163,7 +165,9 @@ export function defineCharacterElement(
       } else this.#render();
     }
     connectedCallback(): void {
-      this.#controls = this.#runtime.enhance(this);
+      this.#controls = this.#runtime.ui.enhance(this);
+      this.#connection = new AbortController();
+      this.#runtime.ui.provideMenu(this, this.#itemMenu, { signal: this.#connection.signal });
       this.#session.connect(this.#context?.edits.handoff?.take());
       this.classList.add("addon-dnd-character", "addon-dnd-sheets");
       // Catalogs for a new language arrive after the switch.
@@ -179,6 +183,7 @@ export function defineCharacterElement(
       void this.#load();
     }
     disconnectedCallback(): void {
+      this.#connection?.abort();
       this.#frame.disconnect();
       this.#controls?.dispose();
       this.#controls = undefined;
@@ -666,6 +671,16 @@ export function defineCharacterElement(
         act: (change) => this.#perform({ ...this.#session.request("play"), change }),
       };
     }
+    #itemMenu = (target: Element): Menu | undefined => {
+      const view = this.#sheetView(),
+        item = itemAt(view, target);
+      if (!item) return undefined;
+      const open = (): void => {
+        this.#pack = { ...newBackpackState(), selected: item.id };
+        this.#backpack();
+      };
+      return { title: item.name, items: itemMenu(view, item, open) };
+    };
     #equipment(): void {
       this.#open(this.#t("Add equipment"), [
         equipmentPicker(

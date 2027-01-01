@@ -1416,6 +1416,7 @@ function wornList(view: SheetView, figure: () => void): HTMLElement {
       what = styled("span", "dsc-worn-name"),
       end = styled("span", "dsc-worn-end");
     line.dataset["place"] = place;
+    if (item) line.dataset["item"] = item.id;
     let pick: HTMLDetailsElement | undefined;
     if (picks) {
       const summary = styled("summary", "dsc-worn-place", name, chevron());
