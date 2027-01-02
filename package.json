@@ -33,11 +33,11 @@
     "check": "npm run check:fast && npm run build && npm test && go run ./tools/check.go test"
   },
   "devDependencies": {
-    "@types/node": "26.6.4",
-    "oxc-parser": "0.153.0",
-    "oxlint": "1.87.0",
-    "oxlint-tsgolint": "7.0.2003",
-    "prettier": "3.9.9",
-    "typescript": "7.0.2"
+    "@types/node": "26.6.12",
+    "oxc-parser": "0.165.1",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
   }
 }
