@@ -317,6 +317,9 @@ type ViewAttack struct {
 	MasteryUsable bool                `json:"masteryUsable"`
 	Reach         int                 `json:"reach,omitempty"`
 	Range         *ViewRange          `json:"range,omitempty"`
+	// Ammunition is what the character carries for this weapon, each with the
+	// totals of an attack made with it.
+	Ammunition []model.Ammunition `json:"ammunition,omitempty"`
 }
 
 type ViewRange struct {
@@ -807,7 +810,7 @@ func (b *viewBuilder) attacks() []ViewEntry {
 		entry := ViewEntry{ID: "attack:" + key, Kind: ViewKindAttack, Name: attack.Name, Attack: &ViewAttack{
 			ToHit: attack.AttackBonus, Roll: roll, Damage: attack.Damage, DamageType: attack.DamageType,
 			Properties: texts(attack.Properties), Mastery: attack.Mastery, MasteryUsable: attack.MasteryActive, Reach: attack.Reach,
-			ExtraDamage: attack.ExtraDamage,
+			ExtraDamage: attack.ExtraDamage, Ammunition: attack.Ammunition,
 		}}
 		if attack.VersatileDamage != nil {
 			entry.Attack.VersatileDamage = *attack.VersatileDamage

@@ -75,7 +75,8 @@ Advantage on, with the feature or item behind each, share one list. Fly, swim an
 **A** marks saves, skills and Initiative with Advantage. Combat lists weapons
 and feature attacks in a table (to hit, damage, reach or range, mastery, a
 lowered critical range) with casting numbers beneath; a magic weapon or
-armor's row notes its base and bonus ("Longsword, +1"). Spells sort by
+armor's row notes its base and bonus ("Longsword, +1"), and the arrows or bolts
+a weapon can shoot are listed beneath it with what is left. Spells sort by
 level under headings with the remaining slots; each row shows casting time as an A, BA or R
 tag, range, concentration and ritual from the source record. Chips above the
 list narrow it to Action, Bonus action or Concentration spells, and the chosen
@@ -195,7 +196,7 @@ empty group. Saving-throw shields show and name their saved training state.
 
 **Tools** owns export, reviewed replacement import, printing, layout and rules
 status. Transfers use `dnd-character.v5` / schema 6.3.0 and contain the current
-character only; the previous schema, 6.2.0, still imports. Changed
+character only. Changed
 installed rules that leave the character as the player made it are adopted by
 themselves, and Tools lists the calculated values they changed
 ([when](docs/RULES_EDGE_CASES.md#rules-and-transfer)). Any other change

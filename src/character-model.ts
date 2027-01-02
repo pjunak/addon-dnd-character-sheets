@@ -54,6 +54,15 @@ export interface ActiveItem {
   ref: Reference;
 }
 
+export interface Ammunition {
+  itemId: string;
+  name: string;
+  quantity: number;
+  attackBonus: number;
+  damage: string;
+  extraDamage?: Array<ExtraDamage>;
+}
+
 export interface ArmorClass {
   value: number;
   base: string;
@@ -103,6 +112,7 @@ export interface Attack {
   reach?: number;
   range?: WeaponRange;
   modifiers?: Array<AttackApplied>;
+  ammunition?: Array<Ammunition>;
 }
 
 export interface AttackApplied {
@@ -1347,6 +1357,7 @@ export interface ViewAttack {
   masteryUsable: boolean;
   reach?: number;
   range?: ViewRange;
+  ammunition?: Array<Ammunition>;
 }
 
 export interface ViewAttunement {

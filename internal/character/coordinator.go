@@ -627,9 +627,9 @@ func (c *Coordinator) commit(ctx context.Context, meta *workerrpc.Meta, r Reques
 }
 
 // projectionOf is the part of an evaluation a saved sheet keeps. Temporary
-// effect marks and magic weapons' extra damage are derived anew by every
-// evaluation and live only in the response's evaluation, so the stored format
-// never holds them.
+// effect marks, magic weapons' extra damage and the ammunition at hand are
+// derived anew by every evaluation and live only in the response's evaluation,
+// so the stored format never holds them.
 func projectionOf(result model.Result) Projection {
 	sheet := result.Sheet
 	sheet.TemporaryEffects = nil
@@ -638,6 +638,7 @@ func projectionOf(result model.Result) Projection {
 		calculation.Weapons = slices.Clone(calculation.Weapons)
 		for index := range calculation.Weapons {
 			calculation.Weapons[index].ExtraDamage = nil
+			calculation.Weapons[index].Ammunition = nil
 		}
 		sheet.Calculation = &calculation
 	}
@@ -677,9 +678,6 @@ func decodeState(body []byte) (State, error) {
 	var state State
 	if err := jsonexact.Decode(body, &state); err != nil {
 		return state, err
-	}
-	if state.SchemaVersion == previousSchemaVersion {
-		state.SchemaVersion = SchemaVersion
 	}
 	if state.SchemaVersion != SchemaVersion {
 		return state, fmt.Errorf("unsupported stored format %q", state.SchemaVersion)

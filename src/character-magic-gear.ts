@@ -1,4 +1,4 @@
-// A magic weapon or armor is a base weapon or armor record with a bonus, and
+// Magic gear is a base weapon, armor or ammunition record with a bonus, and
 // some items come in several kinds (a Belt of Giant Strength). The Engine lists
 // what an inventory entry may be; the owner picks when there are several, and
 // the sheet names what was picked.
@@ -36,9 +36,9 @@ function gearParts(
   if (!picked) return { kind, base: "", bonus };
   const base =
     bases.find((option) => option.id === picked)?.label ??
-    [recordName(view, "weapon", picked), recordName(view, "armor", picked)].find(
-      (name) => name !== picked,
-    ) ??
+    ["weapon", "armor", "gear"]
+      .map((recordKind) => recordName(view, recordKind, picked))
+      .find((name) => name !== picked) ??
     picked;
   return { kind, base, bonus };
 }
@@ -95,7 +95,7 @@ export function gearFields(view: SheetView, item: Item): HTMLElement[] {
     fields.push(
       field(
         "inventory/" + item.id + "/base-item",
-        t("Base weapon or armor"),
+        t("Base item"),
         select(
           item.baseItemId ?? "",
           bases,

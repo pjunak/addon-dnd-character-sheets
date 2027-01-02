@@ -48,7 +48,7 @@ func wardenResult() model.Result {
 		Weapons: []model.Attack{
 			{Name: "Unarmed Strike", Unarmed: true, AttackBonus: 6, Damage: "4", DamageType: "bludgeoning", Reach: 5},
 			{Ref: "glaive", Name: "Old Faithful", ItemID: "glaive-1", AttackBonus: 6, Damage: "1d10 +3", DamageType: "slashing", Properties: []string{"reach"}, Mastery: "Graze", MasteryActive: true, Reach: 10, ExtraDamage: []model.ExtraDamage{{Damage: "2d6", DamageType: "fire", When: "while ablaze"}}},
-			{Ref: "dart", Name: "Dart", ItemID: "darts", AttackBonus: 4, Damage: "1d4 +1", DamageType: "piercing", Properties: []string{"thrown"}, Range: &model.WeaponRange{Normal: 20, Long: 60, Thrown: true}},
+			{Ref: "dart", Name: "Dart", ItemID: "darts", AttackBonus: 4, Damage: "1d4 +1", DamageType: "piercing", Properties: []string{"thrown"}, Range: &model.WeaponRange{Normal: 20, Long: 60, Thrown: true}, Ammunition: []model.Ammunition{{ItemID: "spare", Name: "Spare", Quantity: 3, AttackBonus: 5, Damage: "1d4 +2"}}},
 		},
 		Attunement: model.Attunement{Count: 1, Limit: 3},
 		Resources: []model.Resource{
@@ -217,6 +217,9 @@ func TestAttacksUsesAndSwitchesNameWhatTheyBelongWith(t *testing.T) {
 	}
 	if want := []model.ExtraDamage{{Damage: "2d6", DamageType: "fire", When: "while ablaze"}}; !reflect.DeepEqual(glaive.Attack.ExtraDamage, want) {
 		t.Fatal("the attack lost its extra damage", glaive.Attack.ExtraDamage)
+	}
+	if darts := entry(t, view, "attack:item:darts").Attack; len(darts.Ammunition) != 1 || darts.Ammunition[0].Quantity != 3 {
+		t.Fatal("the attack lost its ammunition", darts.Ammunition)
 	}
 	if unarmed := entry(t, view, "attack:unarmed"); unarmed.Record != nil || unarmed.Links != nil || len(unarmed.Marks) != 1 {
 		t.Fatalf("unarmed: %s", raw(unarmed))

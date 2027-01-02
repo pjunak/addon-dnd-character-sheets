@@ -796,7 +796,18 @@
   font-size: var(--text-xs);
 }
 .dsc-attack-table th small {
+  display: inline;
   color: var(--text-muted);
+  font-weight: 400;
+}
+.dsc-attack-table th .dsc-gear {
+  display: block;
+}
+.dsc-attack-table .dsc-ammunition :is(th, td) {
+  padding-block: var(--space-1);
+}
+.dsc-attack-table .dsc-ammunition th {
+  padding-left: var(--space-5);
   font-weight: 400;
 }
 .dsc-hit {
@@ -1755,6 +1766,12 @@
   }
   .dsc-attack-table td:nth-child(n + 3) {
     grid-column: 1 / -1;
+  }
+  .dsc-attack-table .dsc-ammunition td:empty {
+    display: none;
+  }
+  .dsc-attack-table .dsc-ammunition td:nth-child(3) {
+    padding-left: var(--space-5);
   }
 }
 /* Narrow screens keep normal page flow. */

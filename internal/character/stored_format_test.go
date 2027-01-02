@@ -53,9 +53,8 @@ func TestStoredSchemaChangesNeedANewVersion(t *testing.T) {
 	}
 }
 
-// testdata/sheet-state.json is a complete sheet saved in the previous format.
-// It must keep loading, as the current one, and validating against the schema
-// the host checks before every write.
+// testdata/sheet-state.json is a complete saved sheet. It must keep loading and
+// validating against the schema the host checks before every write.
 func TestSavedSheetLoads(t *testing.T) {
 	schemaBody, err := os.ReadFile(filepath.Join("..", "..", "contracts", "sheet-state.schema.json"))
 	if err != nil {
@@ -115,7 +114,7 @@ func TestOnlyTheCurrentStoredFormatLoads(t *testing.T) {
 	if _, err := decodeState(saved(func(value map[string]any) { value["unexpected"] = true })); err == nil {
 		t.Fatal("an unknown field was accepted")
 	}
-	if _, err := decodeState(saved(func(value map[string]any) { value["schemaVersion"] = "6.1.0" })); err == nil {
+	if _, err := decodeState(saved(func(value map[string]any) { value["schemaVersion"] = "6.2.0" })); err == nil {
 		t.Fatal("an older stored format was accepted")
 	}
 }

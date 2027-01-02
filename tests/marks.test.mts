@@ -103,13 +103,19 @@ test("marks come from the evaluation, never from the saved projection", () => {
   });
   assert.equal(valueMark(live, "skills.athletics.total")?.tone, "penalty");
   assert.equal(saved.sheet.temporaryEffects, undefined, "the saved projection is not changed");
-  // Extra damage joins the saved attack of the same item.
+  // Extra damage and ammunition join the saved attack of the same item.
   const armed = { ...saved, sheet: { ...saved.sheet, weapons: [{ itemId: "brand" }, {}] } },
-    extraDamage = [{ damage: "1d6", damageType: "cold" }];
+    extraDamage = [{ damage: "1d6", damageType: "cold" }],
+    ammunition = [
+      { itemId: "arrows", name: "Arrows", quantity: 20, attackBonus: 5, damage: "1d8 +3" },
+    ];
   const burning = withMarks(armed as Projection, {
-    sheet: { status: "calculated", weapons: [{ itemId: "brand", extraDamage }] } as Sheet,
+    sheet: {
+      status: "calculated",
+      weapons: [{ itemId: "brand", extraDamage, ammunition }],
+    } as Sheet,
   });
-  assert.deepEqual(burning?.sheet.weapons, [{ itemId: "brand", extraDamage }, {}]);
+  assert.deepEqual(burning?.sheet.weapons, [{ itemId: "brand", extraDamage, ammunition }, {}]);
 });
 
 test("causes say what they do", () => {

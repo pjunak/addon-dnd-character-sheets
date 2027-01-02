@@ -197,6 +197,40 @@
       ],
       "type": "object"
     },
+    "Ammunition": {
+      "additionalProperties": false,
+      "properties": {
+        "attackBonus": {
+          "type": "integer"
+        },
+        "damage": {
+          "type": "string"
+        },
+        "extraDamage": {
+          "items": {
+            "$ref": "#/$defs/ExtraDamage"
+          },
+          "type": "array"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "itemId",
+        "name",
+        "quantity",
+        "attackBonus",
+        "damage"
+      ],
+      "type": "object"
+    },
     "ArmorClass": {
       "additionalProperties": false,
       "properties": {
@@ -309,6 +343,12 @@
       "properties": {
         "ability": {
           "type": "string"
+        },
+        "ammunition": {
+          "items": {
+            "$ref": "#/$defs/Ammunition"
+          },
+          "type": "array"
         },
         "attackBonus": {
           "type": "integer"
@@ -5032,6 +5072,12 @@
     "ViewAttack": {
       "additionalProperties": false,
       "properties": {
+        "ammunition": {
+          "items": {
+            "$ref": "#/$defs/Ammunition"
+          },
+          "type": "array"
+        },
         "damage": {
           "type": "string"
         },

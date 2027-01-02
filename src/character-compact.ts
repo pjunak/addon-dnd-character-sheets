@@ -27,6 +27,7 @@ import {
 import { abilities, object, rows, strings, text } from "./character-client.js";
 import { gearNote } from "./character-magic-gear.js";
 import type {
+  Ammunition,
   Attack,
   Derived,
   Hand,
@@ -779,14 +780,7 @@ function attackTable(view: SheetView): HTMLElement {
           savedRule(view.projection, human(weapon.versatileDamage), path + ".versatileDamage"),
         ),
       );
-    for (const extra of rows(weapon.extraDamage))
-      damage.append(
-        el(
-          "small",
-          "+" + extra.damage + " " + t(label(extra.damageType)),
-          ...(extra.when ? [" ", extra.when] : []),
-        ),
-      );
+    damage.append(...extraDamage(view, weapon.extraDamage));
     const mastery = el("td");
     if (weapon.mastery) {
       const tag = styled(
@@ -830,6 +824,7 @@ function attackTable(view: SheetView): HTMLElement {
         ...(ranged ? [attackRange(view, weapon, path)] : []),
         mastery,
       ),
+      ...rows(weapon.ammunition).map((stack) => ammunitionRow(view, weapon, stack, ranged)),
     );
   });
   const head = el(
@@ -842,6 +837,52 @@ function attackTable(view: SheetView): HTMLElement {
   );
   root.append(styled("table", "dsc-attack-table", el("thead", head), body));
   return root;
+}
+
+function extraDamage(view: SheetView, extras: Attack["extraDamage"]): HTMLElement[] {
+  const t = translator(view.locale);
+  return rows(extras).map((extra) =>
+    el(
+      "small",
+      "+" + extra.damage + " " + t(label(extra.damageType)),
+      ...(extra.when ? [" ", extra.when] : []),
+    ),
+  );
+}
+
+// A stack the weapon shoots, beneath its row: what is left, and only the numbers
+// that differ from the weapon's own. Its menu is the item's.
+function ammunitionRow(
+  view: SheetView,
+  weapon: Attack,
+  stack: Ammunition,
+  ranged: boolean,
+): HTMLElement {
+  const item = view.input.play.inventory.find((entry) => entry.id === stack.itemId),
+    damage = el("td"),
+    own = rows(weapon.extraDamage).length;
+  if (stack.damage !== weapon.damage) damage.append(human(stack.damage));
+  damage.append(...extraDamage(view, rows(stack.extraDamage).slice(own)));
+  const row = styled(
+    "tr",
+    "dsc-ammunition",
+    el(
+      "th",
+      savedRule(view.projection, stack.name, undefined, item?.reference),
+      el("small", " ×" + stack.quantity),
+      ...gearNote(view, item),
+    ),
+    styled(
+      "td",
+      "dsc-hit",
+      stack.attackBonus === weapon.attackBonus ? "" : signed(stack.attackBonus),
+    ),
+    damage,
+    ...(ranged ? [el("td")] : []),
+    el("td"),
+  );
+  row.dataset["item"] = stack.itemId;
+  return row;
 }
 
 // A feature attack (Psychic Blade) links to the feature that creates it.

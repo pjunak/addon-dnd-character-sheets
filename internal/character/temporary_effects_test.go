@@ -15,14 +15,14 @@ import (
 // The worker always asks the Engine for temporary effect marks and passes
 // them on in the response's evaluation, but never saves them: they are
 // derived, so the stored format stays as released.
-func TestExtraDamageIsNeverSaved(t *testing.T) {
-	weapons := []model.Attack{{Name: "Brand", ExtraDamage: []model.ExtraDamage{{Damage: "1d6", DamageType: "cold"}}}}
+func TestExtraDamageAndAmmunitionAreNeverSaved(t *testing.T) {
+	weapons := []model.Attack{{Name: "Brand", ExtraDamage: []model.ExtraDamage{{Damage: "1d6", DamageType: "cold"}}, Ammunition: []model.Ammunition{{ItemID: "arrows", Name: "Arrows", Quantity: 20}}}}
 	result := model.Result{Sheet: model.Sheet{Calculation: &model.Calculation{Weapons: weapons}}}
-	if saved := projectionOf(result).Sheet.Weapons; len(saved) != 1 || saved[0].ExtraDamage != nil {
-		t.Fatal("extra damage was saved with the sheet", saved)
+	if saved := projectionOf(result).Sheet.Weapons; len(saved) != 1 || saved[0].ExtraDamage != nil || saved[0].Ammunition != nil {
+		t.Fatal("extra damage or ammunition was saved with the sheet", saved)
 	}
-	if result.Sheet.Weapons[0].ExtraDamage == nil {
-		t.Fatal("the evaluation lost its extra damage")
+	if result.Sheet.Weapons[0].ExtraDamage == nil || result.Sheet.Weapons[0].Ammunition == nil {
+		t.Fatal("the evaluation lost its extra damage or ammunition")
 	}
 }
 

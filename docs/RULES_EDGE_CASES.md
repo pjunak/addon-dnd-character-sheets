@@ -18,8 +18,7 @@ alternative that clears current sheet saves.
 
 ### Changing the stored format
 
-The worker reads the current format and the previous one, 6.2.0, which only
-lacks optional fields; the next release drops it. A saved sheet in any other format
+The worker reads the current format only. A saved sheet in any other format
 fails to load and is never partially normalized. When a change would leave
 saved sheets behind, convert them once instead of keeping the old format:
 
@@ -66,8 +65,8 @@ to the sheet and to other `dnd5e.character` clients, and are never saved:
 `projectionOf` drops them and `StoredSchema` leaves them out, so the stored
 format does not depend on them. Without
 compatible rules there is no evaluation and so no marks, and print uses the
-saved projection. A magic weapon's `extraDamage` travels and is dropped the same
-way. Import review compares the preview and the fresh evaluation
+saved projection. A magic weapon's `extraDamage` and the `ammunition` a weapon
+can shoot travel and are dropped the same way. Import review compares the preview and the fresh evaluation
 through the same projection. An active condition's marks alone cannot trigger
 a rules-change warning or prevent the import.
 
@@ -309,7 +308,7 @@ state do not gain default fields.
 
 ## Automatic saving
 
-`dnd5e.character` 4.6.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
+`dnd5e.character` 4.7.0 exposes `load`, `evaluate`, `save`, `preview` and `commit`
 using `character.v3` / `character-response.v3`. There is no history, revision
 lookup, comparison or restoration. Transfers contain the current character
 only; there is no browser draft or frozen-import store.
@@ -643,13 +642,13 @@ continues to use the host's borrowed control styling and keyboard containment.
 Both sheet layouts allow enlarged translated skill labels to wrap without
 pushing totals off-screen; the backpack heading wraps around its Add item action.
 
-## Magic weapons and armor
+## Magic weapons, armor and ammunition
 
-A magic item whose record declares a base form (`baseItem`) is a weapon or
-armor of that base, such as the DMG's "Weapon, +1, +2, or +3" or a homebrew
+A magic item whose record declares a base form (`baseItem`) is a weapon, armor
+or ammunition of that base, such as the DMG's "Weapon, +1, +2, or +3" or a homebrew
 "+1 Longsword". The Engine lists what an inventory entry may be in
 `guidance.equipment[id].baseItems` and `bonuses`; the item editor shows a
-**Base weapon or armor** and a **Magic bonus** select when there are several
+**Base item** and a **Magic bonus** select when there are several
 options or the entry already has a pick, and writes the authored
 `baseItemId`/`bonus` like any other item field (cleared by choosing the empty
 entry). A pick the item no longer offers stays selected as unavailable until it
@@ -659,6 +658,11 @@ inventory and attack rows add a muted "Longsword, +1" note unless the item's
 name already says so. Without rules the note names a picked base from the
 catalog or saved evidence only. New copies never join a stack whose entry has
 picks, so each copy keeps its own base and bonus.
+
+Under a weapon that needs ammunition, the attacks table lists each carried stack
+of its type with what is left, and the to-hit and damage only where they differ
+from the weapon's own. The sheet does not spend ammunition by itself: change the
+stack's count, or pin it to Quick use and use one.
 
 ## Rules and transfer
 

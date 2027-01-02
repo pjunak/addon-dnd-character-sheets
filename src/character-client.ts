@@ -173,8 +173,6 @@ export async function connectCharacter(context: AddonContext): Promise<Character
 
 const transferLimit = 1000000;
 const exportFormat = { format: "dnd-character.v5", schemaVersion: "6.3.0" };
-/** Formats whose inputs the current one reads unchanged; 6.3.0 only added optional fields. */
-const importedSchemas: readonly unknown[] = [exportFormat.schemaVersion, "6.2.0"];
 export function exportCharacter(state: State): string {
   const body = JSON.stringify(
     {
@@ -196,7 +194,7 @@ export function parseCharacter(body: string): Inputs {
   const envelope = object(JSON.parse(body));
   if (
     envelope["format"] !== exportFormat.format ||
-    !importedSchemas.includes(envelope["schemaVersion"]) ||
+    envelope["schemaVersion"] !== exportFormat.schemaVersion ||
     Object.keys(envelope).some(
       (key) =>
         !["format", "schemaVersion", "inputs", "savedRules", "savedProjection"].includes(key),
